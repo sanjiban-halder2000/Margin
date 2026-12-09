@@ -1,6 +1,6 @@
 // Service worker: makes Margin work offline and load instantly.
 // Bump VERSION when publishing a new release so devices pick it up.
-const VERSION = 'margin-1.0.0';
+const VERSION = 'margin-1.0.1';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/main.js', 'js/util.js', 'js/icons.js', 'js/db.js', 'js/store.js', 'js/settings.js', 'js/ui.js', 'js/ink.js',
