@@ -1,8 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
-<rect width="512" height="512" rx="112" fill="url(#g)"/>
-<rect x="133" y="97" width="246" height="318" rx="23" fill="#fff"/>
-<g stroke="#cdd6eb" stroke-width="7"><line x1="154" y1="179" x2="379" y2="179"/><line x1="154" y1="230" x2="379" y2="230"/><line x1="154" y1="358" x2="379" y2="358"/></g>
-<line x1="182" y1="97" x2="182" y2="415" stroke="#ef6c6c" stroke-width="6"/>
-<polyline points="215.0,307.2 217.9,311.4 220.7,315.3 223.5,318.8 226.3,321.7 229.1,323.8 231.9,324.9 234.8,325.1 237.6,324.2 240.4,322.5 243.2,319.9 246.0,316.6 248.8,312.7 251.6,308.6 254.5,304.4 257.3,300.3 260.1,296.7 262.9,293.6 265.7,291.2 268.5,289.8 271.4,289.3 274.2,289.8 277.0,291.2 279.8,293.6 282.6,296.7 285.4,300.3 288.3,304.4 291.1,308.6 293.9,312.7 296.7,316.6 299.5,319.9 302.3,322.5 305.2,324.2 308.0,325.1 310.8,324.9 313.6,323.8 316.4,321.7 319.2,318.8 322.0,315.3 324.9,311.4 327.7,307.2" fill="none" stroke="#4f46e5" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#312e81"/>
+      <stop offset=".55" stop-color="#5b21b6"/>
+      <stop offset="1" stop-color="#9333ea"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".28" cy=".2" r=".75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#eef0fb"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4338ca"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1e1b4b" flood-opacity=".45"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
+  <g transform="translate(0.0 0.0) scale(1.0)">
+  <g filter="url(#shadow)" transform="rotate(-7 256 262)">
+    <rect x="124" y="92" width="264" height="336" rx="38" fill="#ffffff"/>
+    <rect x="124" y="92" width="264" height="336" rx="38" fill="url(#paper)"/>
+    <rect x="166" y="92" width="9" height="336" fill="#fb7185"/>
+    <g stroke="#e0e3f5" stroke-width="6" stroke-linecap="round">
+      <line x1="196" y1="168" x2="358" y2="168"/>
+      <line x1="196" y1="372" x2="358" y2="372"/>
+    </g>
+  </g>
+  <path transform="rotate(-7 256 262)" d="M196 334 C 204 288, 214 236, 228 196 C 234 180, 246 182, 250 198
+           C 258 230, 264 262, 272 290 C 276 302, 284 302, 288 290
+           C 296 262, 304 230, 314 198 C 318 184, 330 182, 334 198
+           C 342 236, 344 290, 350 318 C 353 332, 364 338, 378 330"
+        fill="none" stroke="url(#ink)" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M392 92 C 395 112, 400 117, 420 120 C 400 123, 395 128, 392 148
+           C 389 128, 384 123, 364 120 C 384 117, 389 112, 392 92 Z" fill="#fbbf24"/>
+  <circle cx="430" cy="160" r="8" fill="#fde68a"/>
+</g>
 </svg>
