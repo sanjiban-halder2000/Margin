@@ -1,0 +1,46 @@
+// Service worker: makes Margin work offline and load instantly.
+// Bump VERSION when publishing a new release so devices pick it up.
+const VERSION = 'margin-1.0.0';
+const CORE = [
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
+  'js/main.js', 'js/util.js', 'js/icons.js', 'js/db.js', 'js/store.js', 'js/settings.js', 'js/ui.js', 'js/ink.js',
+  'js/docs.js', 'js/pageview.js', 'js/editor.js', 'js/recorder.js', 'js/ai.js', 'js/exporter.js', 'js/drive.js',
+  'js/settingsui.js', 'js/library.js',
+  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+  'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs',
+  'vendor/pdf-lib/pdf-lib.min.js', 'vendor/mammoth/mammoth.browser.min.js',
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))));
+});
+
+self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return; // Google / AI APIs go straight to the network
+
+  // config.js holds your Google Client ID: always try the network first.
+  if (url.pathname.endsWith('/config.js')) {
+    e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; }).catch(() => caches.match(req)));
+    return;
+  }
+  // App pages: serve the cached shell (works offline), refresh it in the background.
+  const key = req.mode === 'navigate' ? new Request(new URL('index.html', self.registration.scope)) : req;
+  e.respondWith(caches.open(VERSION).then(async cache => {
+    const cached = await cache.match(key, { ignoreSearch: req.mode === 'navigate' });
+    const network = fetch(req).then(res => {
+      if (res.ok && res.type === 'basic') cache.put(key, res.clone());
+      return res;
+    }).catch(() => cached);
+    if (cached) { e.waitUntil(network); return cached; }
+    return network;
+  }));
+});
