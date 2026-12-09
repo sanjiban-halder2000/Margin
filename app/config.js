@@ -4,5 +4,5 @@
 //  Part 2). You can also paste it inside the app instead: Settings → Google Drive.
 // ─────────────────────────────────────────────────────────────────────────────
 window.MARGIN_CONFIG = {
-  googleClientId: "",
+    googleClientId: "843855271433-ckccpeic7j8vhsijaakggd9e503dnkvh.apps.googleusercontent.com",
 };
