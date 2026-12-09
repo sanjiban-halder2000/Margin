@@ -6,7 +6,7 @@ import { settings, googleClientId, applyTheme } from './settings.js';
 import { drive } from './drive.js';
 import { listModels, aiConfigured, askOnce } from './ai.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.2';
 
 const LANGS = [
   ['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['en-IN', 'English (India)'], ['hi-IN', 'Hindi'], ['bn-IN', 'Bengali'],
@@ -176,6 +176,10 @@ const SECTIONS = {
           await reg?.update();
           toast('Checked for updates');
         } }, 'Check for app update')),
+      h('p', { class: 'muted fine' },
+        h('a', { href: 'about.html', target: '_blank', rel: 'noopener' }, 'About Margin'), ' · ',
+        h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener' }, 'Privacy policy'), ' · ',
+        h('a', { href: 'terms.html', target: '_blank', rel: 'noopener' }, 'Terms of service')),
       h('p', { class: 'muted fine' }, 'Open-source components: PDF.js (Apache-2.0), pdf-lib (MIT), mammoth.js (BSD-2).'));
   },
 };

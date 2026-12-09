@@ -241,6 +241,12 @@ select.input { padding-right: 8px; }
 .tool-pen .scroller, .tool-hl .scroller, .tool-lasso .scroller { cursor: crosshair; }
 .tool-eraser .scroller { cursor: cell; }
 .tool-text .scroller { cursor: text; }
+.tool-pdftext .scroller { cursor: text; }
+.quick-pill { font-size: 12px; font-weight: 600; color: #b45309; background: #fef3c7; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.editor.quick .etop { box-shadow: inset 0 -2px 0 #f59e0b; }
+.dl-btn { margin-left: 4px; }
+.pdfedit-box { position: absolute; pointer-events: auto; white-space: pre; outline: none; cursor: text; box-sizing: content-box; border-radius: 2px;
+  box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 5px rgba(91,33,182,.15); -webkit-user-select: text; user-select: text; caret-color: var(--accent); z-index: 2; }
 .tool-hand .scroller, .space .scroller { cursor: grab; }
 .scroller.panning { cursor: grabbing; }
 .sel-bar { position: absolute; z-index: 6; }

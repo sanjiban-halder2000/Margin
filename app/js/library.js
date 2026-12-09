@@ -14,7 +14,8 @@ import * as ink from './ink.js';
 const TEMPLATES = [['blank', 'Blank'], ['lined', 'Lined'], ['grid', 'Grid'], ['dotted', 'Dotted'], ['cornell', 'Cornell'], ['music', 'Music']];
 
 export class Library {
-  constructor(root, { openNotebook }) {
+  constructor(root, { openNotebook, quickEdit }) {
+    this.quickEdit = quickEdit;
     this.root = root;
     this.openNotebook = openNotebook;
     this.folder = sessionStorage.getItem('margin-folder') || 'all';
@@ -51,6 +52,7 @@ export class Library {
         h('main', { class: 'lmain' },
           this.chips = h('div', { class: 'folder-chips' }),
           h('div', { class: 'lmain-head' }, this.heading, h('div', { class: 'grow' }), this.sortSel,
+            h('button', { class: 'btn', title: 'Open a PDF or Word file, change its text, and download it. Nothing is saved in Margin or Google Drive.', onclick: async () => { const [f] = await pickFiles({ accept: ACCEPT, multiple: false }); this.quickEdit?.(f); } }, h('span', { html: icon('edit', 16) }), h('span', { class: 'hide-sm' }, 'Edit a PDF')),
             h('button', { class: 'btn', onclick: () => this.importDialog() }, h('span', { html: icon('upload', 16) }), h('span', { class: 'hide-sm' }, 'Import PDF / doc')),
             h('button', { class: 'btn primary', onclick: () => this.newNotebookDialog() }, h('span', { html: icon('plus', 16) }), h('span', { class: 'hide-sm' }, 'New notebook'))),
           this.grid,

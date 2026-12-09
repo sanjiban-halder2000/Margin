@@ -211,8 +211,13 @@ export async function mergeFolders(remote) {
 }
 
 // ---------- assets (PDFs, images, documents, audio) ----------
-export async function putAsset(blob, { name = 'file', type, kind = 'file', id } = {}) {
+// Quick edit: files that live only in memory. Never written to this device or synced to Drive.
+const memAssets = new Map();
+export function clearTempAssets() { memAssets.clear(); }
+
+export async function putAsset(blob, { name = 'file', type, kind = 'file', id, temp = false } = {}) {
   id = id || uid('a');
+  if (temp) { memAssets.set(id, { id, blob, name, type: type || blob.type, size: blob.size, kind }); return id; }
   await db.put('assets', id, { id, blob, name, type: type || blob.type || 'application/octet-stream', size: blob.size, kind, createdAt: Date.now() });
   bus.emit('dirty');
   return id;
@@ -226,6 +231,8 @@ export function setRemoteAssetFetcher(fn) { remoteAssetFetcher = fn; }
 
 const assetInflight = new Map();
 export async function getAssetBlob(id) {
+  const mem = memAssets.get(id);
+  if (mem) return mem.blob;
   const rec = await db.get('assets', id);
   if (rec) return rec.blob;
   if (!remoteAssetFetcher) throw new Error('This file is not on this device yet. Connect Google Drive to download it.');

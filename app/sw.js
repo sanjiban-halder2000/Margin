@@ -1,11 +1,11 @@
 // Service worker: makes Margin work offline and load instantly.
 // Bump VERSION when publishing a new release so devices pick it up.
-const VERSION = 'margin-1.0.1';
+const VERSION = 'margin-1.0.2';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/main.js', 'js/util.js', 'js/icons.js', 'js/db.js', 'js/store.js', 'js/settings.js', 'js/ui.js', 'js/ink.js',
   'js/docs.js', 'js/pageview.js', 'js/editor.js', 'js/recorder.js', 'js/ai.js', 'js/exporter.js', 'js/drive.js',
-  'js/settingsui.js', 'js/library.js',
+  'js/settingsui.js', 'js/library.js', 'js/pdfedit.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs',
   'vendor/pdf-lib/pdf-lib.min.js', 'vendor/mammoth/mammoth.browser.min.js',

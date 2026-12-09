@@ -18,20 +18,24 @@ const TOOLS = [
   ['eraser', 'eraser', 'Eraser (E)'],
   ['lasso', 'lasso', 'Lasso select (L)'],
   ['text', 'text', 'Type text (T)'],
+  ['pdftext', 'textEdit', 'Edit PDF text: tap a word or number to change it (X)'],
   ['hand', 'hand', 'Hand / scroll (Space)'],
 ];
 const TEMPLATE_NAMES = { blank: 'Blank', lined: 'Lined', grid: 'Grid', dotted: 'Dotted', cornell: 'Cornell notes', music: 'Music staff' };
 
 export class Editor {
-  constructor(root, nb, { onExit }) {
+  constructor(root, nb, { onExit, quick = false }) {
     this.root = root;
     this.nb = nb;
     this.onExit = onExit;
+    // Quick edit: open a PDF/doc, edit, download. Nothing is saved on the device or in Drive.
+    this.quick = quick;
+    this.changed = false;
     this.tool = 'pen';
     this.colorIdx = 0; this.hlIdx = 0; this.widthIdx = 1; this.hlWidthIdx = 1; this.eraserIdx = 1;
     this.textSize = settings.textSize;
     this.undoStack = []; this.redoStack = [];
-    this.thumbDirty = !store.getMeta(nb.id)?.thumb;
+    this.thumbDirty = !quick && !store.getMeta(nb.id)?.thumb;
     this.saveSoon = debounce(() => this.save(), 700);
     this.spaceDown = false;
     this.replay = null;
@@ -90,20 +94,28 @@ export class Editor {
     this.widthBox = h('div', { class: 'widths' });
     this.recBtn = h('button', { class: 'icon-btn rec-btn', title: 'Record lecture', html: icon('mic'), onclick: () => this.toggleRecording() });
 
-    const top = h('header', { class: 'etop' },
-      h('div', { class: 'tb-left' },
-        iconBtn('back', 'Back to library', () => this.exit()),
-        this.titleInput,
-        this.undoBtn, this.redoBtn),
-      h('div', { class: 'etools' }, toolsBox, h('div', { class: 'tb-sep' }), this.swatchBox, h('div', { class: 'tb-sep' }), this.widthBox),
-      h('div', { class: 'tb-right' },
+    const right = this.quick
+      ? h('div', { class: 'tb-right' },
+        h('span', { class: 'quick-pill', title: 'Quick edit: this file is not saved on this device or in Google Drive. Download it when you are done.' }, 'Not saved'),
+        iconBtn('search', 'Search (Ctrl+F)', () => this.togglePanel('find')),
+        iconBtn('more', 'More', e => this.moreMenu(e.currentTarget)),
+        h('button', { class: 'btn primary dl-btn', title: 'Download the edited PDF (Ctrl+E)', onclick: () => this.exportNotebook() }, h('span', { html: icon('download', 16) }), h('span', null, 'Download')))
+      : h('div', { class: 'tb-right' },
         this.recBtn,
         iconBtn('columns', 'Documents side-by-side', e => this.docsMenu(e.currentTarget)),
         iconBtn('sparkles', 'AI assistant', () => this.togglePanel('ai'), 'ai-btn'),
         iconBtn('headphones', 'Recordings & transcripts', () => this.togglePanel('rec')),
         iconBtn('search', 'Search in notebook (Ctrl+F)', () => this.togglePanel('find')),
-        iconBtn('more', 'More', e => this.moreMenu(e.currentTarget))),
+        iconBtn('more', 'More', e => this.moreMenu(e.currentTarget)));
+    const top = h('header', { class: 'etop' },
+      h('div', { class: 'tb-left' },
+        iconBtn('back', this.quick ? 'Close' : 'Back to library', () => this.exit()),
+        this.titleInput,
+        this.undoBtn, this.redoBtn),
+      h('div', { class: 'etools' }, toolsBox, h('div', { class: 'tb-sep' }), this.swatchBox, h('div', { class: 'tb-sep' }), this.widthBox),
+      right,
     );
+    if (this.quick) this.el.classList.add('quick');
 
     this.mainPL = new PageList(this, this.nb, { side: 'main' });
     this.mainPane = h('section', { class: 'pane main-pane' }, this.mainPL.el);
@@ -120,7 +132,16 @@ export class Editor {
     this.renderSwatches();
     this.updateUndoUI();
     setTimeout(() => this.updatePageInd(), 50);
-    if (this.nb.docs?.length && this.nb.lastDoc) {
+    if (this.quick) {
+      this.setTool('pdftext');
+      const hasPdf = this.nb.pages.some(p => p.bg?.type === 'pdf');
+      toast(hasPdf ? 'Tap any word or number to change it. Press Download when you are done. Nothing is saved.'
+        : 'Add text with the T tool or write with the pen, then press Download. Nothing is saved.', { timeout: 6000 });
+      if (!hasPdf) this.setTool('text');
+      this.unloadHandler = e => { if (this.changed) { e.preventDefault(); e.returnValue = ''; } };
+      window.addEventListener('beforeunload', this.unloadHandler);
+    }
+    if (!this.quick && this.nb.docs?.length && this.nb.lastDoc) {
       const d = this.nb.docs.find(x => x.id === this.nb.lastDoc);
       if (d) this.openDoc(d.id);
     }
@@ -142,7 +163,15 @@ export class Editor {
     this.tool = id;
     for (const [k, b] of Object.entries(this.toolBtns)) b.classList.toggle('active', k === id);
     this.el.className = this.el.className.replace(/tool-\w+/, 'tool-' + id);
-    for (const pl of this.lists()) if (id !== 'lasso') pl.clearSelection();
+    for (const pl of this.lists()) {
+      if (id !== 'lasso') pl.clearSelection();
+      if (id !== 'pdftext') pl.finishPdfEdit?.();
+      else pl.prefetchRuns();
+    }
+    if (id === 'pdftext' && fromClick && !localStorage.getItem('margin-pdftext-tip')) {
+      localStorage.setItem('margin-pdftext-tip', '1');
+      toast('Tap any typed word or number in a PDF, change it, then press Enter. It keeps the original font, size and colour.', { timeout: 6000 });
+    }
     this.renderSwatches();
   }
 
@@ -208,10 +237,11 @@ export class Editor {
   }
 
   lists() { return [this.mainPL, this.docPL].filter(Boolean); }
+  refreshAll(pageId, opts) { for (const pl of this.lists()) pl.refreshPage(pageId, opts); }
 
   // ---------- history ----------
   snap(page) {
-    return { strokes: page.strokes.slice(), texts: (page.texts || []).map(t => ({ ...t })), images: (page.images || []).map(i => ({ ...i })) };
+    return { strokes: page.strokes.slice(), texts: (page.texts || []).map(t => ({ ...t })), images: (page.images || []).map(i => ({ ...i })), edits: (page.edits || []).map(e => ({ ...e })) };
   }
   record(page, before) {
     this.undoStack.push({ pageId: page.id, before, after: this.snap(page) });
@@ -234,7 +264,9 @@ export class Editor {
     page.strokes = s.strokes.slice();
     page.texts = s.texts.map(t => ({ ...t }));
     page.images = s.images.map(i => ({ ...i }));
-    for (const pl of this.lists()) { pl.clearSelection(); pl.refreshPage(page.id); }
+    const editsChanged = JSON.stringify(page.edits || []) !== JSON.stringify(s.edits || []);
+    if (s.edits) page.edits = s.edits.map(e => ({ ...e }));
+    for (const pl of this.lists()) { pl.clearSelection(); pl.refreshPage(page.id, { bg: editsChanged }); }
     if (page === this.nb.pages[0]) this.thumbDirty = true;
   }
   undo() {
@@ -258,9 +290,14 @@ export class Editor {
     this.redoBtn.disabled = !this.redoStack.length;
   }
 
-  dirty() { this.updateUndoUI(); this.saveSoon(); }
+  dirty() {
+    this.updateUndoUI();
+    if (this.quick) { this.changed = true; return; }
+    this.saveSoon();
+  }
 
   async save() {
+    if (this.quick) return;
     try {
       await store.saveNotebook(this.nb);
       if (this.thumbDirty) {
@@ -345,7 +382,7 @@ export class Editor {
       const img = await loadImage(file);
       const ratio = img.naturalHeight / img.naturalWidth;
       URL.revokeObjectURL(img.src);
-      const asset = await store.putAsset(file, { name: file.name });
+      const asset = await store.putAsset(file, { name: file.name, temp: this.quick });
       const w = Math.min(page.w * 0.6, 320), hh = w * ratio;
       const im = { id: uid('i'), asset, x: Math.round((page.w - w) / 2), y: 80, w: Math.round(w), h: Math.round(hh) };
       this.change(page, () => { page.images = [...(page.images || []), im]; });
@@ -465,7 +502,7 @@ export class Editor {
     for (const f of files) {
       const t = toast(`Importing ${f.name}…`, { timeout: 0 });
       try {
-        const { pages } = await fileToPages(f, (d, n) => t.set(`Reading ${f.name}: page ${d} of ${n}`));
+        const { pages } = await fileToPages(f, (d, n) => t.set(`Reading ${f.name}: page ${d} of ${n}`), { temp: this.quick });
         this.nb.pages.splice(at, 0, ...pages);
         at += pages.length; added += pages.length;
       } catch (e) { errorToast(e); } finally { t.close(); }
@@ -532,7 +569,7 @@ export class Editor {
       h('div', { class: 'drop-zone', dataset: { act: 'insert' } }, h('div', { html: icon('insert', 40) }), h('b', null, 'Insert as pages'), h('span', null, 'Add its pages into this notebook')));
     let depth = 0;
     const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
-    this.el.addEventListener('dragenter', e => { if (!hasFiles(e)) return; depth++; ov.classList.add('show'); });
+    this.el.addEventListener('dragenter', e => { if (!hasFiles(e)) return; depth++; if (!this.quick) ov.classList.add('show'); });
     this.el.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) ov.classList.remove('show'); });
     this.el.addEventListener('dragover', e => {
       if (!hasFiles(e)) return;
@@ -544,7 +581,7 @@ export class Editor {
       e.preventDefault(); depth = 0; ov.classList.remove('show');
       const zone = e.target.closest?.('.drop-zone');
       const files = [...e.dataTransfer.files];
-      if (zone?.dataset.act === 'insert') this.insertFiles(files);
+      if (this.quick || zone?.dataset.act === 'insert') this.insertFiles(files);
       else this.attachFiles(files);
     });
     return ov;
@@ -656,7 +693,8 @@ export class Editor {
     const t = toast('Creating PDF…', { timeout: 0 });
     try {
       const blob = await exportPdf(this.nb.pages, (d, n) => t.set(`Creating PDF: page ${d} of ${n}`));
-      await shareOrDownload(blob, this.nb.title + '.pdf');
+      await shareOrDownload(blob, (this.quick ? `${this.nb.title} (edited)` : this.nb.title) + '.pdf');
+      if (this.quick) this.downloadedAt = this.undoStack.length;
     } catch (e) { errorToast(e, 'Export failed'); } finally { t.close(); }
   }
   async exportDoc(doc) {
@@ -678,7 +716,7 @@ export class Editor {
       { label: 'Zoom out', icon: 'zoomOut', hint: 'Ctrl −', onClick: () => pl.setZoom(pl.zoom / 1.2) },
       { label: 'Fit width', icon: 'fit', hint: 'Ctrl 0', onClick: () => { pl.fit = true; pl.fitWidth(); } },
       '-',
-      { label: 'Export / share as PDF', icon: 'share', onClick: () => this.exportNotebook() },
+      { label: this.quick ? 'Download edited PDF' : 'Export / share as PDF', icon: this.quick ? 'download' : 'share', onClick: () => this.exportNotebook() },
       { label: 'Keyboard shortcuts', icon: 'keyboard', onClick: () => showShortcuts() },
     ]);
   }
@@ -707,7 +745,7 @@ export class Editor {
     if (e.key === 'Escape') { if (pl.sel) pl.clearSelection(); else if (this.panel) this.closePanel(); return; }
     if (e.key === 'PageDown' || (e.key === 'ArrowRight' && pl.fit)) { e.preventDefault(); pl.scrollToPage(pl.currentIndex() + 1); return; }
     if (e.key === 'PageUp' || (e.key === 'ArrowLeft' && pl.fit)) { e.preventDefault(); pl.scrollToPage(pl.currentIndex() - 1); return; }
-    const map = { p: 'pen', h: 'hl', e: 'eraser', l: 'lasso', s: 'lasso', t: 'text', v: 'hand' };
+    const map = { p: 'pen', h: 'hl', e: 'eraser', l: 'lasso', s: 'lasso', t: 'text', v: 'hand', x: 'pdftext' };
     if (map[k]) { e.preventDefault(); this.setTool(map[k]); return; }
     if (/^[1-5]$/.test(k)) { const i = +k - 1; if (this.tool === 'hl') this.hlIdx = Math.min(i, settings.hlColors.length - 1); else this.colorIdx = i; this.renderSwatches(); return; }
     if (k === '[') { this.widthIdx = Math.max(0, this.widthIdx - 1); this.renderSwatches(); return; }
@@ -722,7 +760,11 @@ export class Editor {
   }
 
   // ---------- exit ----------
+  /** Quick edit: true when there are edits that were not downloaded yet. */
+  get unsavedQuick() { return this.quick && this.changed && this.downloadedAt !== this.undoStack.length; }
+
   async exit() {
+    if (this.unsavedQuick && !(await confirmDialog('Close without downloading? Your edits are not saved anywhere and will be lost.', { ok: 'Close without saving' }))) return;
     if (recorder.activeFor(this.nb.id)) {
       if (!(await confirmDialog('A lecture recording is running. Stop and save it before leaving?', { ok: 'Stop & save' }))) return;
       await this.stopRecording();
@@ -736,6 +778,8 @@ export class Editor {
     document.removeEventListener('keydown', this.keyHandler);
     document.removeEventListener('keyup', this.keyUpHandler);
     document.removeEventListener('visibilitychange', this.visHandler);
+    if (this.unloadHandler) window.removeEventListener('beforeunload', this.unloadHandler);
+    if (this.quick) store.clearTempAssets();
     this.recUnsub?.();
     this.closePanel();
     this.recBar?.destroy();
@@ -788,6 +832,7 @@ class FindPanel {
 export function showShortcuts() {
   const rows = [
     ['P / H / E / L / T / V', 'Pen, highlighter, eraser, lasso, text, hand'],
+    ['X', 'Edit PDF text (tap a word, type, Enter = done, Esc = cancel)'],
     ['Hold Space + drag', 'Scroll the page with the mouse'],
     ['1 – 5', 'Pick colour'], ['[  ]', 'Thinner / thicker'],
     ['Ctrl+Z / Ctrl+Y', 'Undo / redo'], ['Two-finger tap / three-finger tap', 'Undo / redo (touch)'],

@@ -155,11 +155,11 @@ export const ACCEPT = '.pdf,.docx,.txt,.md,.csv,.json,.html,.htm,image/*,applica
  * Turns a file into pages. Returns {title, pages}.
  * onProgress(done, total) is called for long PDFs.
  */
-export async function fileToPages(file, onProgress) {
+export async function fileToPages(file, onProgress, { temp = false } = {}) {
   const kind = kindOf(file);
   const title = file.name.replace(/\.[^.]+$/, '') || 'Document';
   if (kind === 'pdf') {
-    const asset = await store.putAsset(file, { name: file.name, type: 'application/pdf' });
+    const asset = await store.putAsset(file, { name: file.name, type: 'application/pdf', temp });
     const pdf = await getPdf(asset);
     const pages = [];
     for (let i = 0; i < pdf.numPages; i++) {
@@ -177,7 +177,7 @@ export async function fileToPages(file, onProgress) {
     const img = await loadImage(file);
     const w = 595, h = Math.round(Math.min(2400, Math.max(200, 595 * img.naturalHeight / img.naturalWidth)));
     URL.revokeObjectURL(img.src);
-    const asset = await store.putAsset(file, { name: file.name });
+    const asset = await store.putAsset(file, { name: file.name, temp });
     return { title, pages: [{ id: uid('p'), w, h, template: 'blank', paper: 'white', bg: { type: 'image', asset }, strokes: [], texts: [], images: [] }] };
   }
   if (kind === 'docx' || kind === 'text' || kind === 'html') {
@@ -195,7 +195,7 @@ export async function fileToPages(file, onProgress) {
       html = `<pre class="plain">${escapeHtml(await file.text())}</pre>`;
     }
     const blob = new Blob([html], { type: 'text/html' });
-    const asset = await store.putAsset(blob, { name: title + '.html', type: 'text/html' });
+    const asset = await store.putAsset(blob, { name: title + '.html', type: 'text/html', temp });
     const { n, contentH, text } = await paginateHtml(html);
     const per = Math.ceil(text.length / n);
     const pages = [];

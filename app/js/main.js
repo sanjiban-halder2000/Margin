@@ -6,18 +6,36 @@ import { Library } from './library.js';
 import { Editor } from './editor.js';
 import { recorder, recoverRecording } from './recorder.js';
 import { toast, errorToast } from './ui.js';
+import { fileToPages } from './docs.js';
 
 applyTheme();
 const app = document.getElementById('app');
 let view = null;
 let routing = Promise.resolve();
+let quickNb = null; // the file open in "Edit a PDF" (kept only in memory)
 
 function openNotebook(id) { location.hash = '#/nb/' + encodeURIComponent(id); }
+
+/** "Edit a PDF": open a file without adding it to the library, Drive or this device. */
+async function quickEdit(file) {
+  if (!file) return;
+  const t = toast(`Opening ${file.name}…`, { timeout: 0 });
+  try {
+    const { title, pages } = await fileToPages(file, (d, n) => t.set(`Reading ${file.name}: page ${d} of ${n}`), { temp: true });
+    quickNb = store.createNotebookDoc({ title, pages, kind: 'document' });
+    location.hash = '#/edit';
+  } catch (e) { store.clearTempAssets(); errorToast(e, 'Could not open the file'); } finally { t.close(); }
+}
 
 async function leaveEditor() {
   if (!(view instanceof Editor)) return;
   const ed = view;
+  if (ed.quick && ed.unsavedQuick && !confirm('Close without downloading? Your edits are not saved anywhere and will be lost.')) {
+    history.pushState(null, '', '#/edit');
+    return false;
+  }
   view = null;
+  if (ed.quick) { quickNb = null; ed.destroy(); return; }
   if (recorder.activeFor(ed.nb.id)) await ed.stopRecording();
   ed.saveSoon.cancel();
   await ed.save();
@@ -25,21 +43,30 @@ async function leaveEditor() {
 }
 
 async function route() {
+  if (location.hash === '#/edit') {
+    if (view instanceof Editor && view.quick) return;
+    if (!quickNb) { location.replace('#/'); return; }
+    if ((await leaveEditor()) === false) return;
+    view?.destroy?.();
+    view = new Editor(app, quickNb, { quick: true, onExit: () => { view = null; quickNb = null; location.hash = '#/'; } });
+    document.title = quickNb.title + ' (editing) — Margin';
+    return;
+  }
   const m = /^#\/nb\/(.+)$/.exec(location.hash);
   if (m) {
     const id = decodeURIComponent(m[1]);
     if (view instanceof Editor && view.nb.id === id) return;
     const nb = await store.loadNotebook(id);
     if (!nb) { toast('That notebook no longer exists.'); location.replace('#/'); return; }
-    await leaveEditor();
+    if ((await leaveEditor()) === false) return;
     view?.destroy?.();
     view = new Editor(app, nb, { onExit: () => { view = null; location.hash = '#/'; } });
     document.title = nb.title + ' — Margin';
   } else {
     if (view instanceof Library) return;
-    await leaveEditor();
+    if ((await leaveEditor()) === false) return;
     view?.destroy?.();
-    view = new Library(app, { openNotebook });
+    view = new Library(app, { openNotebook, quickEdit });
     document.title = 'Margin';
   }
 }

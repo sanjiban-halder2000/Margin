@@ -4,6 +4,7 @@ import { loadScript, downloadBlob, isTouchDevice } from './util.js';
 import * as store from './store.js';
 import * as ink from './ink.js';
 import { renderPdfInto, getBitmap, drawHtmlPage } from './docs.js';
+import { drawEdits } from './pdfedit.js';
 
 const hexToRgb = (hex, rgb) => {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex || '#000000') || [0, '00', '00', '00'];
@@ -30,7 +31,7 @@ async function backgroundCanvas(page, scale) {
   ink.drawTemplate(g, page, scale);
   const bg = page.bg;
   if (bg?.type === 'image') g.drawImage(await getBitmap(bg.asset), 0, 0, cv.width, cv.height);
-  if (bg?.type === 'pdf') await renderPdfInto(g, bg.asset, bg.index, scale).promise;
+  if (bg?.type === 'pdf') { await renderPdfInto(g, bg.asset, bg.index, scale).promise; await drawEdits(g, page, scale); }
   if (bg?.type === 'html') await drawHtmlPage(g, page, scale);
   return cv;
 }
@@ -49,7 +50,7 @@ export async function exportPdf(pages, onProgress) {
 
   for (let i = 0; i < pages.length; i++) {
     const p = pages[i];
-    let pg = null, ox = 0, oy = 0, k = 1, H = p.h;
+    let pg = null, ox = 0, oy = 0, k = 1, H = p.h, copied = false;
     if (p.bg?.type === 'pdf') {
       try {
         if (!sources.has(p.bg.asset)) {
@@ -60,12 +61,13 @@ export async function exportPdf(pages, onProgress) {
         const srcPage = src.getPage(p.bg.index);
         const rot = ((srcPage.getRotation().angle % 360) + 360) % 360;
         if (rot === 0) {
-          const [copied] = await out.copyPages(src, [p.bg.index]);
-          pg = out.addPage(copied);
+          const [srcCopy] = await out.copyPages(src, [p.bg.index]);
+          pg = out.addPage(srcCopy);
+          copied = true;
           const box = pg.getCropBox();
           ox = box.x; k = box.width / p.w; oy = box.y; H = box.height;
         }
-      } catch (e) { console.warn('copy pdf page failed, rasterizing', e); pg = null; }
+      } catch (e) { console.warn('copy pdf page failed, rasterizing', e); pg = null; copied = false; }
     }
     if (!pg) {
       pg = out.addPage([p.w, p.h]);
@@ -77,6 +79,28 @@ export async function exportPdf(pages, onProgress) {
       }
     }
     const top = oy + H;
+
+    // Edited PDF text: lay sharp patches over the original page (the rest stays real, selectable text).
+    if (copied && p.edits?.length) {
+      try {
+        const S = p.w * p.h * 16 < 14e6 ? 4 : 3;
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(p.w * S); cv.height = Math.round(p.h * S);
+        const g = cv.getContext('2d', { willReadFrequently: true });
+        g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+        await renderPdfInto(g, p.bg.asset, p.bg.index, S).promise;
+        for (const { box } of await drawEdits(g, p, S)) {
+          const [x0, y0, x1, y1] = [Math.max(0, box[0]), Math.max(0, box[1]), Math.min(cv.width, box[2]), Math.min(cv.height, box[3])];
+          if (x1 <= x0 || y1 <= y0) continue;
+          const patch = document.createElement('canvas');
+          patch.width = x1 - x0; patch.height = y1 - y0;
+          patch.getContext('2d').drawImage(cv, x0, y0, patch.width, patch.height, 0, 0, patch.width, patch.height);
+          const png = await out.embedPng(await (await new Promise(r => patch.toBlob(r, 'image/png'))).arrayBuffer());
+          pg.drawImage(png, { x: ox + (x0 / S) * k, y: top - (y1 / S) * k, width: (patch.width / S) * k, height: (patch.height / S) * k });
+        }
+        cv.width = cv.height = 0;
+      } catch (e) { console.warn('pdf text edits export', e); }
+    }
 
     // inserted images
     for (const im of p.images || []) {

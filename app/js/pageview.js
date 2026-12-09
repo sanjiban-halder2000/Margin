@@ -6,6 +6,8 @@ import * as ink from './ink.js';
 import { renderPdfInto, getBitmap, getHtml, DOC_MARGIN, drawHtmlPage } from './docs.js';
 import * as store from './store.js';
 import { settings } from './settings.js';
+import { pageRuns, peekRuns, runAt, faceOf, sampleColors, drawEdits, cssFamily } from './pdfedit.js';
+import { toast } from './ui.js';
 
 const assetUrls = new Map();
 async function assetUrl(id) {
@@ -157,6 +159,7 @@ export class PageList {
 
   mount(id) {
     if (this.mounted.has(id)) return;
+    if (this.ed.tool === 'pdftext') setTimeout(() => this.prefetchRuns(), 0);
     const page = this.pages.find(p => p.id === id);
     const el = this.pageEls.get(id);
     if (!page || !el) return;
@@ -235,7 +238,9 @@ export class PageList {
       if (!c.bg.dataset.ready) blit();
       const task = renderPdfInto(ctx, bg.asset, bg.index, s * (page.w / page.w));
       c.bgTask = task;
-      task.promise.then(() => { if (c.bgTask === task) { blit(); c.bg.dataset.ready = '1'; } });
+      task.promise
+        .then(() => (c.bgTask === task && page.edits?.length ? drawEdits(ctx, page, s).catch(e => console.warn('pdf edits', e)) : null))
+        .then(() => { if (c.bgTask === task) { blit(); c.bg.dataset.ready = '1'; } });
     } else if (bg.type === 'image') {
       getBitmap(bg.asset).then(img => { ctx.drawImage(img, 0, 0, off.width, off.height); blit(); })
         .catch(e => { blit(); this.bgError(c, e); });
@@ -346,7 +351,7 @@ export class PageList {
     // iOS: stop the system from turning Pencil drags into scrolls / text selection.
     el.addEventListener('touchstart', e => { if (e.touches.length && e.touches[0].touchType === 'stylus') e.preventDefault(); }, { passive: false });
     el.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
-    el.addEventListener('contextmenu', e => { if (!e.target.closest('.textbox[contenteditable="true"]')) e.preventDefault(); });
+    el.addEventListener('contextmenu', e => { if (!e.target.closest('.textbox[contenteditable="true"], .pdfedit-box')) e.preventDefault(); });
     // Keep keyboard focus in a new text box (the browser would otherwise move it to the scroller).
     el.addEventListener('mousedown', e => { if (this.ed.tool === 'text' && !e.target.closest('.textbox.editing')) e.preventDefault(); });
     el.addEventListener('dblclick', e => { if (this.ed.tool === 'text') return; e.preventDefault(); });
@@ -354,7 +359,7 @@ export class PageList {
 
   onDown(e) {
     const t = e.target;
-    if (t.closest('.textbox[contenteditable="true"], .sel-bar, .page-foot, .add-page')) return;
+    if (t.closest('.textbox[contenteditable="true"], .pdfedit-box, .sel-bar, .page-foot, .add-page')) return;
     if (this.ed.tool !== 'text') this.el.focus({ preventScroll: true });
     const pt = e.pointerType;
     this.stopMomentum();
@@ -385,6 +390,12 @@ export class PageList {
     const p = this.local(e, c);
 
     if (this.ed.replay && this.ed.replay.seekFromInk(c.page, p.x, p.y)) return;
+
+    if (tool === 'pdftext') {
+      e.preventDefault();
+      if (!t.closest('.pdfedit-box')) this.editPdfText(c, p, e);
+      return;
+    }
 
     if (tool === 'text') {
       e.preventDefault();
@@ -738,6 +749,75 @@ export class PageList {
     });
   }
 
+  // ---------- editing the PDF's own text ----------
+  /** Load the text runs of mounted PDF pages ahead of time (iPad only shows the keyboard within the tap). */
+  prefetchRuns() {
+    for (const c of this.mounted.values()) if (c.page.bg?.type === 'pdf') pageRuns(c.page.bg.asset, c.page.bg.index).catch(() => {});
+  }
+
+  async editPdfText(c, p, ev) {
+    const page = c.page;
+    if (page.bg?.type !== 'pdf') { toast('Edit text works on PDF pages. Use the Type text tool (T) to add text here.'); return; }
+    this.finishPdfEdit?.();
+    let runs = peekRuns(page.bg.asset, page.bg.index);
+    if (!runs) {
+      try { runs = await pageRuns(page.bg.asset, page.bg.index); } catch (e) { toast('Could not read this PDF page: ' + (e.message || e)); return; }
+    }
+    const run = runAt(runs.items, p.x, p.y);
+    if (!run) { toast('No typed text here. Tap a word or number. (Scanned pages and handwriting can’t be edited.)', { timeout: 4000 }); return; }
+    const existing = (page.edits || []).find(e => e.idx === run.idx && e.orig === run.str);
+    const colors = existing ? { color: existing.color, bg: existing.bgc } : sampleColors(c.bg, run, c.scale);
+    const face = existing?.face || faceOf(runs.page, run.font, run.generic);
+    const lh = (run.asc + run.desc) * run.size;
+    const box = h('div', {
+      class: 'pdfedit-box', contentEditable: 'true', spellcheck: 'false',
+      style: {
+        left: (run.x - run.size * 0.04) + 'px', top: (run.base - run.asc * run.size) + 'px',
+        minWidth: (run.w + run.size * 0.08) + 'px', height: lh + 'px', lineHeight: lh + 'px',
+        fontSize: run.size + 'px', fontFamily: cssFamily(face, run.font),
+        fontWeight: face.bold ? '700' : '400', fontStyle: face.italic ? 'italic' : 'normal',
+        color: colors.color, background: colors.bg, padding: `0 ${run.size * 0.04}px`,
+      },
+    }, existing ? existing.text : run.str);
+    c.texts.append(box);
+    box.focus();
+    // Put the caret where the user tapped.
+    const r = document.caretRangeFromPoint?.(ev.clientX, ev.clientY);
+    if (r && box.contains(r.startContainer)) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+    else { const rr = document.createRange(); rr.selectNodeContents(box); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rr); }
+
+    let done = false;
+    const finish = (save = true) => {
+      if (done) return;
+      done = true;
+      this.finishPdfEdit = null;
+      box.removeEventListener('blur', onBlur);
+      const text = box.textContent.replace(/\s*[\r\n]+\s*/g, ' ');
+      box.remove();
+      if (!save) return;
+      const prev = existing ? existing.text : run.str;
+      if (text === prev) return;
+      this.ed.change(page, () => {
+        const others = (page.edits || []).filter(e => !(e.idx === run.idx && e.orig === run.str));
+        page.edits = text === run.str ? others : [...others, {
+          id: existing?.id || uid('e'), idx: run.idx, orig: run.str, text,
+          x: run.x, base: run.base, size: run.size, w: run.w, asc: run.asc, desc: run.desc,
+          color: colors.color, bgc: colors.bg, face,
+        }];
+      });
+      this.ed.refreshAll(page.id, { bg: true });
+    };
+    const onBlur = () => finish(true);
+    this.finishPdfEdit = () => finish(true);
+    box.addEventListener('blur', onBlur);
+    box.addEventListener('keydown', k => {
+      k.stopPropagation();
+      if (k.key === 'Enter') { k.preventDefault(); finish(true); }
+      if (k.key === 'Escape') { k.preventDefault(); finish(false); }
+    });
+    box.addEventListener('paste', k => { k.preventDefault(); document.execCommand('insertText', false, (k.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ')); });
+  }
+
   addTextAt(page, x, y, text, opts = {}) {
     const t = { id: uid('t'), x, y, text, size: opts.size || this.ed.textSize, c: opts.c || this.ed.color };
     this.ed.change(page, () => { page.texts = [...(page.texts || []), t]; }, { side: this });
@@ -814,7 +894,7 @@ export class PageList {
     const g = cv.getContext('2d');
     ink.drawTemplate(g, page, scale);
     try {
-      if (page.bg?.type === 'pdf') await renderPdfInto(g, page.bg.asset, page.bg.index, scale).promise;
+      if (page.bg?.type === 'pdf') { await renderPdfInto(g, page.bg.asset, page.bg.index, scale).promise; await drawEdits(g, page, scale); }
       else if (page.bg?.type === 'image') g.drawImage(await getBitmap(page.bg.asset), 0, 0, cv.width, cv.height);
       else if (page.bg?.type === 'html') await drawHtmlPage(g, page, scale);
     } catch (e) { console.warn(e); }
