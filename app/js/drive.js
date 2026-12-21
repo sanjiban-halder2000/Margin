@@ -5,6 +5,7 @@
 //   Margin Notes/
 //     README.txt          what this folder is
 //     library.json        folders + deleted-notebook list
+//     board.json          Margin Board: cards, boards, tags (each merged separately; newer wins)
 //     Notebooks/          one "<title>.margin.json" per notebook (pages, ink, text)
 //     Files/              original PDFs, Word docs, images you imported
 //     Recordings/         lecture audio
@@ -21,6 +22,7 @@ const README = `This folder is managed automatically by the Margin notes app.
 Notebooks/   your notebooks (handwriting, typed text, page layout) as .margin.json files
 Files/       the original PDFs, Word documents and images you imported
 Recordings/  lecture audio recordings
+board.json   Margin Board (cards, boards, tags, arrows)
 
 Please don't rename or move things inside this folder - the app keeps it organised.
 To use a different Google account, open Margin > Settings > Google Drive > Switch account.
@@ -62,6 +64,13 @@ class Drive {
   }
 
   get connected() { return !!this.account; }
+
+  /** Margin Board changes sync like notebook changes. Called once the board data is loaded. */
+  watchKb(kb) {
+    if (this.kbWatched) return;
+    this.kbWatched = true;
+    kb.bus.on('any', () => { if (this.kbMerging) return; this.dirtySinceSync = true; if (this.account && settings.autoSync) this.syncSoon(); });
+  }
 
   setStatus(status, message = '') {
     this.status = status;
@@ -318,6 +327,9 @@ class Drive {
       }
     }
 
+    // 2b) Margin Board (cards, boards, tags) — one file, merged record by record
+    const kbNeeded = await this.syncKb(f).catch(e => { console.warn('board sync', e); return new Set(); });
+
     // 3) assets (PDFs, images, audio): upload missing, download referenced-but-missing
     const rAssets = await this.listAll(`('${f.files}' in parents or '${f.recordings}' in parents) and trashed=false`, 'id,name,appProperties,size');
     const ramap = new Map(rAssets.filter(a => a.appProperties?.aid).map(a => [a.appProperties.aid, a]));
@@ -337,6 +349,7 @@ class Drive {
       const nb = await store.loadNotebook(m.id);
       if (nb) for (const a of store.assetsOf(nb)) if (!local.has(a) && ramap.has(a)) needed.add(a);
     }
+    for (const a of kbNeeded) if (!local.has(a) && ramap.has(a)) needed.add(a);
     n = 0;
     for (const id of needed) {
       this.setStatus('syncing', `Downloading files ${++n}/${needed.size}`);
@@ -350,6 +363,50 @@ class Drive {
     // 4) write library.json
     const lib = { v: 1, app: 'margin', updatedAt: Date.now(), folders: store.allFolders(), tombstones: store.getTombstones() };
     await this.upload({ fileId: libId, meta: { name: 'library.json', parents: [f.root], appProperties: { margin: 'library' } }, blob: new Blob([JSON.stringify(lib)], { type: 'application/json' }) });
+  }
+
+  /** Board data: download board.json, merge (newer record wins, deletions included), upload if this device had anything newer. */
+  async syncKb(f) {
+    const kb = await import('./kb/store.js');
+    await kb.load();
+    this.watchKb(kb);
+    const found = await this.listAll(`'${f.root}' in parents and appProperties has { key='margin' and value='kb' } and trashed=false`, 'id,modifiedTime');
+    found.sort((a, b) => (a.modifiedTime < b.modifiedTime ? 1 : -1));
+    for (const extra of found.slice(1)) await this.trash(extra.id).catch(() => {}); // left over from an interrupted first sync
+    const fileId = found[0]?.id;
+    let remote = null;
+    if (fileId) {
+      try { remote = await (await this.download(fileId)).json(); } catch (e) { console.warn('board.json unreadable', e); }
+      if (remote?.app === 'margin-board') {
+        this.kbMerging = true;
+        try {
+          kb.mergeRecords(remote);
+          if ((remote.pinsAt || 0) > kb.kvGet('pinsAt', 0)) { kb.kvSet('pins', remote.pins || []); kb.kvSet('pinsAt', remote.pinsAt); kb.bus.emit('pins'); kb.bus.emit('any'); }
+        } finally { this.kbMerging = false; }
+      }
+    }
+    const all = kb.snapshotAll();
+    // deleted things only need their id and time to pass the deletion on
+    const slim = r => (r.deleted ? { id: r.id, deleted: r.deleted, updatedAt: r.updatedAt, ...(r.journal ? { journal: r.journal } : {}) } : r);
+    const data = { app: 'margin-board', v: 1, updatedAt: Date.now(), cards: all.cards.map(slim), boards: all.boards.map(slim), tags: all.tags.map(slim), pins: all.pins, pinsAt: kb.kvGet('pinsAt', 0) };
+    const empty = !data.cards.length && !data.boards.length && !data.tags.length;
+    let changed = !remote;
+    if (remote && !changed) {
+      const seen = new Map();
+      for (const k of ['cards', 'boards', 'tags']) for (const r of remote[k] || []) seen.set(k + r.id, r.updatedAt || 0);
+      changed = ['cards', 'boards', 'tags'].some(k => data[k].some(r => seen.get(k + r.id) !== (r.updatedAt || 0))) || (data.pinsAt || 0) > (remote.pinsAt || 0);
+    }
+    if (changed && !(empty && !fileId)) {
+      this.setStatus('syncing', 'Syncing boards…');
+      await this.upload({ fileId, meta: { name: 'board.json', parents: [f.root], appProperties: { margin: 'kb' } }, blob: new Blob([JSON.stringify(data)], { type: 'application/json' }) });
+    }
+    // files that cards use (pictures, PDFs…) are fetched so they work offline
+    const needed = new Set();
+    for (const c of kb.allCards()) {
+      if (c.doc?.asset) needed.add(c.doc.asset);
+      for (const m of (c.html || '').matchAll(/data-asset="([^"]+)"/g)) needed.add(m[1]);
+    }
+    return needed;
   }
 
   async setBase(id, base) {

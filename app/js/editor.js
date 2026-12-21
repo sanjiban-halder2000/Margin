@@ -19,6 +19,7 @@ const TOOLS = [
   ['lasso', 'lasso', 'Lasso select (L)'],
   ['text', 'text', 'Type text (T)'],
   ['pdftext', 'textEdit', 'Edit PDF text: tap a word or number to change it (X)'],
+  ['area', 'areaErase', 'Remove area: drag a box over any part of a PDF page to wipe it out (R)'],
   ['hand', 'hand', 'Hand / scroll (Space)'],
 ];
 const TEMPLATE_NAMES = { blank: 'Blank', lined: 'Lined', grid: 'Grid', dotted: 'Dotted', cornell: 'Cornell notes', music: 'Music staff' };
@@ -36,7 +37,7 @@ export class Editor {
     this.textSize = settings.textSize;
     this.undoStack = []; this.redoStack = [];
     this.thumbDirty = !quick && !store.getMeta(nb.id)?.thumb;
-    this.saveSoon = debounce(() => this.save(), 700);
+    this.saveSoon = debounce(() => this.save({ idle: true }), 1500);
     this.spaceDown = false;
     this.replay = null;
     this.build();
@@ -44,7 +45,7 @@ export class Editor {
     this.keyUpHandler = e => { if (e.code === 'Space') { this.spaceDown = false; this.el.classList.remove('space'); } };
     document.addEventListener('keydown', this.keyHandler);
     document.addEventListener('keyup', this.keyUpHandler);
-    this.visHandler = () => { if (document.visibilityState === 'hidden') this.saveSoon.flush(); };
+    this.visHandler = () => { if (document.visibilityState === 'hidden') { this.saveSoon.cancel(); this.save(); } };
     document.addEventListener('visibilitychange', this.visHandler);
     this.recUnsub = recorder.bus.on('state', () => this.updateRecUI());
     this.updateRecUI();
@@ -97,9 +98,11 @@ export class Editor {
     const right = this.quick
       ? h('div', { class: 'tb-right' },
         h('span', { class: 'quick-pill', title: 'Quick edit: this file is not saved on this device or in Google Drive. Download it when you are done.' }, 'Not saved'),
+        iconBtn('pages', 'Pages: delete pages', () => this.managePages()),
         iconBtn('search', 'Search (Ctrl+F)', () => this.togglePanel('find')),
         iconBtn('more', 'More', e => this.moreMenu(e.currentTarget)),
-        h('button', { class: 'btn primary dl-btn', title: 'Download the edited PDF (Ctrl+E)', onclick: () => this.exportNotebook() }, h('span', { html: icon('download', 16) }), h('span', null, 'Download')))
+        h('button', { class: 'btn dl-btn', title: 'Download as a Word document (.docx) that keeps the same layout, tables, colours and fonts', onclick: () => this.exportWord() }, h('span', { html: icon('file', 16) }), h('span', null, 'Word')),
+        h('button', { class: 'btn primary dl-btn', title: 'Download the edited PDF (Ctrl+E)', onclick: () => this.exportNotebook() }, h('span', { html: icon('download', 16) }), h('span', null, 'PDF')))
       : h('div', { class: 'tb-right' },
         this.recBtn,
         iconBtn('columns', 'Documents side-by-side', e => this.docsMenu(e.currentTarget)),
@@ -296,11 +299,19 @@ export class Editor {
     this.saveSoon();
   }
 
-  async save() {
+  async save({ idle = false } = {}) {
     if (this.quick) return;
+    if (idle) {
+      // Never save in the middle of writing: saving briefly blocks the screen, which made the next letter lag.
+      const now = performance.now();
+      const writing = this.lists().some(pl => pl.active || pl.penDown || now - Math.max(pl.penUpAt || 0, pl.penActiveAt || 0) < 1200);
+      if (writing) { this.saveSoon(); return; }
+    }
     try {
       await store.saveNotebook(this.nb);
-      if (this.thumbDirty) {
+      // The cover picture is costly to draw (it can mean rendering a whole PDF page): refresh it at most twice a minute while working.
+      if (this.thumbDirty && (!idle || performance.now() - (this.thumbAt || -1e9) > 30000)) {
+        this.thumbAt = performance.now();
         this.thumbDirty = false;
         const cv = await PageList.renderPageImage(this.nb.pages[0], 0.45);
         await store.setThumb(this.nb.id, cv.toDataURL('image/jpeg', 0.72));
@@ -361,6 +372,52 @@ export class Editor {
         pl.holder.pages.splice(idx, 1); pl.build(); this.thumbDirty ||= idx === 0; this.dirty(); this.updatePageInd();
       } },
     ]);
+  }
+
+  /** Pages view: see every page and delete the ones you don't want. */
+  managePages() {
+    const holder = this.nb;
+    const sel = new Set();
+    const grid = h('div', { class: 'pg-grid' });
+    const delBtn = h('button', { class: 'btn danger', disabled: true });
+    const allBtn = h('button', { class: 'btn' }, 'Select all');
+    const update = () => {
+      delBtn.textContent = sel.size ? `Delete ${sel.size} page${sel.size > 1 ? 's' : ''}` : 'Delete selected';
+      delBtn.disabled = !sel.size || sel.size >= holder.pages.length;
+      delBtn.title = sel.size >= holder.pages.length ? 'At least one page has to stay' : '';
+      grid.querySelectorAll('.pg-cell').forEach(c => c.classList.toggle('sel', sel.has(c.dataset.id)));
+    };
+    const thumbs = [];
+    holder.pages.forEach((p, i) => {
+      const th = h('div', { class: 'pg-thumb', style: { aspectRatio: `${p.w} / ${p.h}` } });
+      thumbs.push([p, th]);
+      grid.append(h('button', { class: 'pg-cell', dataset: { id: p.id }, title: `Page ${i + 1}`, onclick: () => { if (sel.has(p.id)) sel.delete(p.id); else sel.add(p.id); update(); } },
+        th, h('span', { class: 'pg-num' }, String(i + 1)), h('span', { class: 'pg-check', html: icon('check', 14) })));
+    });
+    allBtn.onclick = () => { if (sel.size === holder.pages.length) sel.clear(); else holder.pages.forEach(p => sel.add(p.id)); update(); };
+    const m = modal({
+      title: `Pages (${holder.pages.length})`, wide: true, className: 'pages-modal',
+      body: h('div', null, h('p', { class: 'muted' }, 'Tap the pages you want to remove, then press Delete.'), grid, h('div', { class: 'btn-row' }, allBtn, delBtn)),
+    });
+    delBtn.onclick = async () => {
+      const n = sel.size;
+      if (!n || n >= holder.pages.length) return;
+      if (!(await confirmDialog(`Delete ${n} page${n > 1 ? 's' : ''}?${this.quick ? '' : ' This cannot be undone.'}`, { ok: 'Delete', danger: true }))) return;
+      const firstGone = holder.pages[0] && sel.has(holder.pages[0].id);
+      holder.pages = holder.pages.filter(p => !sel.has(p.id));
+      for (const pl of this.lists()) pl.build();
+      this.thumbDirty ||= firstGone;
+      this.dirty(); this.updatePageInd();
+      m.close();
+      toast(`Deleted ${n} page${n > 1 ? 's' : ''}`);
+    };
+    update();
+    (async () => {
+      for (const [p, th] of thumbs) {
+        if (!m.el.isConnected) return;
+        try { const cv = await PageList.renderPageImage(p, Math.min(0.35, 180 / p.w)); th.append(cv); } catch { /* skip */ }
+      }
+    })();
   }
 
   paperMenu(anchor, pl, page) {
@@ -697,6 +754,15 @@ export class Editor {
       if (this.quick) this.downloadedAt = this.undoStack.length;
     } catch (e) { errorToast(e, 'Export failed'); } finally { t.close(); }
   }
+  async exportWord() {
+    const t = toast('Creating Word document…', { timeout: 0 });
+    try {
+      const { exportDocx } = await import('./docxexport.js');
+      const blob = await exportDocx(this.nb.pages, (d, n) => t.set(`Creating Word document: page ${d} of ${n}`));
+      await shareOrDownload(blob, (this.quick ? `${this.nb.title} (edited)` : this.nb.title) + '.docx');
+      if (this.quick) this.downloadedAt = this.undoStack.length;
+    } catch (e) { errorToast(e, 'Word export failed'); } finally { t.close(); }
+  }
   async exportDoc(doc) {
     const t = toast('Creating PDF…', { timeout: 0 });
     try {
@@ -711,12 +777,14 @@ export class Editor {
       { label: 'Add page', icon: 'filePlus', hint: '', onClick: () => this.addPage(pl, pl.currentIndex()) },
       { label: 'Insert image on this page…', icon: 'image', onClick: () => this.insertImage(pl.currentPage(), pl) },
       { label: 'Insert PDF / doc pages…', icon: 'insert', onClick: async () => this.insertFiles(await pickFiles({ accept: ACCEPT })) },
+      { label: 'Pages: delete pages…', icon: 'pages', onClick: () => this.managePages() },
       '-',
       { label: 'Zoom in', icon: 'zoomIn', hint: 'Ctrl +', onClick: () => pl.setZoom(pl.zoom * 1.2) },
       { label: 'Zoom out', icon: 'zoomOut', hint: 'Ctrl −', onClick: () => pl.setZoom(pl.zoom / 1.2) },
       { label: 'Fit width', icon: 'fit', hint: 'Ctrl 0', onClick: () => { pl.fit = true; pl.fitWidth(); } },
       '-',
       { label: this.quick ? 'Download edited PDF' : 'Export / share as PDF', icon: this.quick ? 'download' : 'share', onClick: () => this.exportNotebook() },
+      { label: this.quick ? 'Download as Word (.docx)' : 'Export as Word (.docx)', icon: 'file', onClick: () => this.exportWord() },
       { label: 'Keyboard shortcuts', icon: 'keyboard', onClick: () => showShortcuts() },
     ]);
   }
@@ -745,7 +813,7 @@ export class Editor {
     if (e.key === 'Escape') { if (pl.sel) pl.clearSelection(); else if (this.panel) this.closePanel(); return; }
     if (e.key === 'PageDown' || (e.key === 'ArrowRight' && pl.fit)) { e.preventDefault(); pl.scrollToPage(pl.currentIndex() + 1); return; }
     if (e.key === 'PageUp' || (e.key === 'ArrowLeft' && pl.fit)) { e.preventDefault(); pl.scrollToPage(pl.currentIndex() - 1); return; }
-    const map = { p: 'pen', h: 'hl', e: 'eraser', l: 'lasso', s: 'lasso', t: 'text', v: 'hand', x: 'pdftext' };
+    const map = { p: 'pen', h: 'hl', e: 'eraser', l: 'lasso', s: 'lasso', t: 'text', v: 'hand', x: 'pdftext', r: 'area' };
     if (map[k]) { e.preventDefault(); this.setTool(map[k]); return; }
     if (/^[1-5]$/.test(k)) { const i = +k - 1; if (this.tool === 'hl') this.hlIdx = Math.min(i, settings.hlColors.length - 1); else this.colorIdx = i; this.renderSwatches(); return; }
     if (k === '[') { this.widthIdx = Math.max(0, this.widthIdx - 1); this.renderSwatches(); return; }
@@ -833,6 +901,7 @@ export function showShortcuts() {
   const rows = [
     ['P / H / E / L / T / V', 'Pen, highlighter, eraser, lasso, text, hand'],
     ['X', 'Edit PDF text (tap a word, type, Enter = done, Esc = cancel)'],
+    ['R', 'Remove area of a PDF page (drag a box)'],
     ['Hold Space + drag', 'Scroll the page with the mouse'],
     ['1 – 5', 'Pick colour'], ['[  ]', 'Thinner / thicker'],
     ['Ctrl+Z / Ctrl+Y', 'Undo / redo'], ['Two-finger tap / three-finger tap', 'Undo / redo (touch)'],

@@ -42,7 +42,21 @@ async function leaveEditor() {
   ed.destroy();
 }
 
+let kbWorkspace = null; // Margin Board (loaded only when opened)
 async function route() {
+  if (location.hash.startsWith('#/kb')) {
+    if (view && view === kbWorkspace) { view.route(location.hash); return; }
+    if ((await leaveEditor()) === false) return;
+    view?.destroy?.();
+    view = null;
+    const [{ Workspace }, kb] = await Promise.all([import('./kb/workspace.js'), import('./kb/store.js')]);
+    await kb.load();
+    drive.watchKb(kb);
+    view = kbWorkspace = new Workspace(app, { exit: () => { location.hash = '#/'; } });
+    view.route(location.hash);
+    return;
+  }
+  if (view && view === kbWorkspace) { view.destroy(); view = kbWorkspace = null; }
   if (location.hash === '#/edit') {
     if (view instanceof Editor && view.quick) return;
     if (!quickNb) { location.replace('#/'); return; }

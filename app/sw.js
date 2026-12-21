@@ -1,11 +1,13 @@
 // Service worker: makes Margin work offline and load instantly.
 // Bump VERSION when publishing a new release so devices pick it up.
-const VERSION = 'margin-1.0.2';
+const VERSION = 'margin-1.0.5';
 const CORE = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/kb.css',
   'js/main.js', 'js/util.js', 'js/icons.js', 'js/db.js', 'js/store.js', 'js/settings.js', 'js/ui.js', 'js/ink.js',
   'js/docs.js', 'js/pageview.js', 'js/editor.js', 'js/recorder.js', 'js/ai.js', 'js/exporter.js', 'js/drive.js',
-  'js/settingsui.js', 'js/library.js', 'js/pdfedit.js',
+  'js/settingsui.js', 'js/library.js', 'js/pdfedit.js', 'js/docxexport.js',
+  'js/kb/store.js', 'js/kb/html.js', 'js/kb/props.js', 'js/kb/cardeditor.js', 'js/kb/board.js', 'js/kb/views.js', 'js/kb/workspace.js',
+  'js/kb/reader.js', 'js/kb/layout.js', 'js/kb/aichat.js', 'js/kb/portable.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs',
   'vendor/pdf-lib/pdf-lib.min.js', 'vendor/mammoth/mammoth.browser.min.js',

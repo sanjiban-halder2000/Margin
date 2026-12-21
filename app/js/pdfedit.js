@@ -190,9 +190,10 @@ function fillBackground(g, x0, y0, x1, y1, textRgb) {
   try { img = g.getImageData(x0 - ring, y0 - ring, W, H); } catch { g.fillStyle = '#fff'; g.fillRect(x0, y0, x1 - x0, y1 - y0); return; }
   const d = img.data;
   const { med, uniform } = ringStats(d, W, H, ring);
-  if (uniform) { g.fillStyle = hex(...med); g.fillRect(x0, y0, x1 - x0, y1 - y0); return; }
+  // Uniform surroundings, or a removed area (no text colour): one flat fill in the main surrounding colour.
+  if (uniform || !textRgb) { g.fillStyle = hex(...med); g.fillRect(x0, y0, x1 - x0, y1 - y0); return; }
   const at = (x, y) => { const i = (y * W + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
-  const clean = c => (dist(c, textRgb) < dist(c, med) ? med : c);
+  const clean = c => (textRgb && dist(c, textRgb) < dist(c, med) ? med : c);
   for (let y = ring; y < H - ring; y++) {
     const L = clean(at(0, y)), R = clean(at(W - 1, y));
     for (let x = ring; x < W - ring; x++) {
@@ -257,12 +258,25 @@ export function drawEdit(g, e, embFam, scale) {
 }
 
 /** Apply all text edits of a PDF page onto a canvas showing that page at `scale`. */
-export async function drawEdits(g, page, scale) {
+/** Remove a rectangular section: repaint it from the background around it. */
+export function drawArea(g, e, scale) {
+  const x0 = Math.floor(e.x * scale), y0 = Math.floor(e.y * scale);
+  const x1 = Math.ceil((e.x + e.w) * scale), y1 = Math.ceil((e.y + e.h) * scale);
+  if (e.fill && e.fill !== 'auto') { g.fillStyle = e.fill; g.fillRect(x0, y0, x1 - x0, y1 - y0); }
+  else fillBackground(g, x0, y0, x1, y1, null);
+  return [x0, y0, x1, y1];
+}
+
+/** Apply all edits of a PDF page (changed text and removed areas) onto a canvas showing it at `scale`. */
+export async function drawEdits(g, page, scale, { only } = {}) {
   if (!page.edits?.length || page.bg?.type !== 'pdf') return [];
-  const { items } = await pageRuns(page.bg.asset, page.bg.index);
+  const needRuns = page.edits.some(e => e.type !== 'area' && (!only || only === 'text'));
+  const items = needRuns ? (await pageRuns(page.bg.asset, page.bg.index)).items : [];
   const boxes = [];
   for (const e of page.edits) {
-    try { boxes.push({ e, box: drawEdit(g, e, fontFor(items, e), scale) }); } catch (err) { console.warn('pdf edit', err); }
+    const isArea = e.type === 'area';
+    if (only && only !== (isArea ? 'area' : 'text')) continue;
+    try { boxes.push({ e, box: isArea ? drawArea(g, e, scale) : drawEdit(g, e, fontFor(items, e), scale) }); } catch (err) { console.warn('pdf edit', err); }
   }
   return boxes;
 }

@@ -6,7 +6,7 @@ import { settings, googleClientId, applyTheme } from './settings.js';
 import { drive } from './drive.js';
 import { listModels, aiConfigured, askOnce } from './ai.js';
 
-export const APP_VERSION = '1.0.2';
+export const APP_VERSION = '1.0.5';
 
 const LANGS = [
   ['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['en-IN', 'English (India)'], ['hi-IN', 'Hindi'], ['bn-IN', 'Bengali'],

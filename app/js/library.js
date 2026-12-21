@@ -93,6 +93,11 @@ export class Library {
       return b;
     };
     this.side.textContent = '';
+    // Margin Board: the visual board, on its own screen
+    this.side.append(
+      h('button', { class: 'side-item side-board', title: 'Margin Board: cards, links and whiteboards', onclick: () => { location.hash = '#/kb'; } },
+        h('span', { html: icon('layers', 18) }), h('span', { class: 'grow' }, 'Margin Board'), h('span', { html: icon('chevronRight', 14) })),
+      h('div', { class: 'side-sep' }));
     this.side.append(
       item('all', 'All notebooks', 'book', count(() => true)),
       item('starred', 'Starred', 'star', count(m => m.starred)),
@@ -111,6 +116,7 @@ export class Library {
   renderChips() {
     const chip = (id, label) => h('button', { class: 'chip-btn' + (this.folder === id ? ' active' : ''), onclick: () => this.setFolder(id) }, label);
     this.chips.textContent = '';
+    this.chips.append(h('button', { class: 'chip-btn board', onclick: () => { location.hash = '#/kb'; } }, '▦ Board'));
     this.chips.append(chip('all', 'All'), chip('starred', '★ Starred'), chip('docs', 'Documents'),
       ...store.listFolders().map(f => chip(f.id, f.name)),
       h('button', { class: 'chip-btn', onclick: () => this.newFolder() }, '+ Folder'));

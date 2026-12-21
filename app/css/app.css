@@ -242,6 +242,18 @@ select.input { padding-right: 8px; }
 .tool-eraser .scroller { cursor: cell; }
 .tool-text .scroller { cursor: text; }
 .tool-pdftext .scroller { cursor: text; }
+.tool-area .scroller { cursor: crosshair; }
+.pages-modal { width: min(880px, 100%); }
+.pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px; margin: 10px 0 16px; max-height: 58dvh; overflow: auto; padding: 4px; }
+.pg-cell { position: relative; border: 2px solid transparent; background: none; padding: 6px; border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); }
+.pg-cell:hover { background: var(--hover, rgba(0,0,0,.04)); }
+.pg-thumb { width: 100%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18); display: grid; place-items: center; overflow: hidden; }
+.pg-thumb canvas { width: 100%; height: 100%; display: block; }
+.pg-num { font-size: 12px; font-weight: 600; }
+.pg-check { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; background: #dc2626; color: #fff; display: none; place-items: center; }
+.pg-cell.sel { border-color: #dc2626; background: rgba(220, 38, 38, .06); }
+.pg-cell.sel .pg-check { display: grid; }
+.pg-cell.sel .pg-thumb { opacity: .55; }
 .quick-pill { font-size: 12px; font-weight: 600; color: #b45309; background: #fef3c7; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 .editor.quick .etop { box-shadow: inset 0 -2px 0 #f59e0b; }
 .dl-btn { margin-left: 4px; }
@@ -317,13 +329,17 @@ select.input { padding-right: 8px; }
 .adv { margin-top: 14px; font-size: 14px; }
 .adv summary { cursor: pointer; color: var(--muted); margin-bottom: 10px; }
 
-/* ---------- phones & small tablets ---------- */
-@media (max-width: 860px) {
+/* ---------- narrower windows: the drawing tools get their own row ---------- */
+@media (max-width: 1260px) {
   .etop { flex-wrap: wrap; padding-bottom: 4px; }
   .tb-left { flex: 1 1 auto; }
   .tb-right { flex: 0 0 auto; }
   .etools { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 0; }
   .etools::-webkit-scrollbar { display: none; }
+}
+
+/* ---------- phones & small tablets ---------- */
+@media (max-width: 860px) {
   .title-input { max-width: none; }
   .panel-host { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: min(70dvh, 560px); border-left: 0; border-top: 1px solid var(--border); border-radius: 18px 18px 0 0; box-shadow: var(--shadow); padding-bottom: env(safe-area-inset-bottom); z-index: 20; }
   .editor .ebody.with-panel ~ .page-ind { right: 16px; }
@@ -360,3 +376,8 @@ select.input { padding-right: 8px; }
   .side-item small { display: none; }
   .card-more { opacity: 1; }
 }
+
+/* Margin Board entry in the library sidebar */
+.side-item.side-board { background: linear-gradient(135deg, var(--accent-weak), transparent); color: var(--accent); font-weight: 600; }
+.side-sep { height: 1px; background: var(--border); margin: 8px 6px; }
+.chip-btn.board { color: var(--accent); font-weight: 600; }

@@ -365,7 +365,9 @@ export class PageList {
     this.stopMomentum();
 
     if (pt === 'touch') {
-      if (this.penDown) return; // palm rejection while the pen is on the glass
+      // Palm rejection: ignore touches while the pen is on the glass, and for a moment after it lifts
+      // (the hand rests on the screen between letters and words).
+      if (this.penDown || performance.now() - (this.penUpAt || 0) < 700) return;
       if (this.active?.type === 'draw' && this.active.pointerType === 'touch') {
         // A second finger arrived: this is a gesture, not handwriting.
         const a = this.active; this.cancelActive();
@@ -373,7 +375,14 @@ export class PageList {
       }
       if (this.touches.size > 0 || !this.ed.fingerDraws() || this.ed.tool === 'hand') { this.touchDown(e); return; }
     }
-    if (pt === 'pen') this.ed.penSeen();
+    if (pt === 'pen') {
+      this.ed.penSeen();
+      this.penActiveAt = performance.now();
+      if (this.touches.size || this.gesture) { this.touches.clear(); this.gesture = null; this.pinch = null; }
+    }
+    // If the previous stroke never got its "pen lifted" event (it happens on iPad with quick marks),
+    // keep it instead of letting this new stroke throw it away.
+    if (pt !== 'touch' && this.active?.type === 'draw') this.onUp({ pointerId: this.active.id }, true);
     if (pt === 'mouse' && (e.button === 1 || (e.button === 0 && (this.ed.tool === 'hand' || this.ed.spaceDown)))) {
       e.preventDefault();
       this.capture(e.pointerId);
@@ -390,6 +399,15 @@ export class PageList {
     const p = this.local(e, c);
 
     if (this.ed.replay && this.ed.replay.seekFromInk(c.page, p.x, p.y)) return;
+
+    if (tool === 'area') {
+      e.preventDefault();
+      if (c.page.bg?.type !== 'pdf') { toast('Remove area works on PDF pages.'); return; }
+      this.capture(e.pointerId);
+      if (pt === 'pen') this.penDown = true;
+      this.active = { type: 'area', id: e.pointerId, c, p0: p, p1: p, pointerType: pt };
+      return;
+    }
 
     if (tool === 'pdftext') {
       e.preventDefault();
@@ -461,14 +479,27 @@ export class PageList {
       const p = this.local(e, c);
       a.dx = p.x - a.start.x; a.dy = p.y - a.start.y;
       this.previewMove(a.dx, a.dy);
+    } else if (a.type === 'area') {
+      a.p1 = this.local(e, c);
+      this.drawAreaLive(c, a.p0, a.p1);
     }
+  }
+
+  drawAreaLive(c, p0, p1) {
+    const g = c.live.getContext('2d'), s = c.scale;
+    g.clearRect(0, 0, c.live.width, c.live.height);
+    const x = Math.min(p0.x, p1.x) * s, y = Math.min(p0.y, p1.y) * s, w = Math.abs(p1.x - p0.x) * s, h = Math.abs(p1.y - p0.y) * s;
+    g.fillStyle = 'rgba(220, 38, 38, 0.12)'; g.fillRect(x, y, w, h);
+    g.setLineDash([6 * (window.devicePixelRatio || 1), 4 * (window.devicePixelRatio || 1)]);
+    g.strokeStyle = '#dc2626'; g.lineWidth = 1.5 * (window.devicePixelRatio || 1); g.strokeRect(x, y, w, h);
+    g.setLineDash([]);
   }
 
   onUp(e, cancelled = false) {
     if (this.touches.has(e.pointerId)) { this.touchUp(e); return; }
     const a = this.active;
     if (!a || a.id !== e.pointerId) return;
-    if (a.pointerType === 'pen') this.penDown = false;
+    if (a.pointerType === 'pen') { this.penDown = false; this.penUpAt = performance.now(); }
     this.active = null;
     this.el.classList.remove('panning');
     const c = a.c;
@@ -479,7 +510,7 @@ export class PageList {
         const n = s.p.length;
         if (Math.hypot(x - s.p[n - 3], y - s.p[n - 2]) > 0.3) s.p.push(x, y, s.p[n - 1]);
       }
-      this.clearLive(c);
+      this.clearLive(c, a.liveBox);
       if (s.p.length < 3) return;
       s.p = ink.simplify(s.p);
       this.ed.change(c.page, () => c.page.strokes.push(s), { side: this });
@@ -492,6 +523,15 @@ export class PageList {
       if (!cancelled) this.selectPoly(c, a.poly);
     } else if (a.type === 'move') {
       this.commitMove(a);
+    } else if (a.type === 'area') {
+      this.clearLive(c);
+      const page = c.page;
+      const x = Math.max(0, Math.min(a.p0.x, a.p1.x)), y = Math.max(0, Math.min(a.p0.y, a.p1.y));
+      const w = Math.min(page.w, Math.max(a.p0.x, a.p1.x)) - x, h = Math.min(page.h, Math.max(a.p0.y, a.p1.y)) - y;
+      if (cancelled || w < 3 || h < 3) { if (!cancelled) toast('Drag a box over the part of the page you want to remove.'); return; }
+      const r = v => Math.round(v * 10) / 10;
+      this.ed.change(page, () => { page.edits = [...(page.edits || []), { id: uid('e'), type: 'area', x: r(x), y: r(y), w: r(w), h: r(h), fill: 'auto' }]; });
+      this.ed.refreshAll(page.id, { bg: true });
     }
   }
 
@@ -513,6 +553,7 @@ export class PageList {
     const pts = a.s.p;
     for (const ev of evs.length ? evs : [e]) {
       let { x, y } = this.local(ev, c);
+      a.prevRaw = a.raw; a.raw = { x, y, t: ev.timeStamp || performance.now() };
       const n = pts.length;
       if (n) {
         const lx = pts[n - 3], ly = pts[n - 2];
@@ -523,21 +564,54 @@ export class PageList {
       if (usePressure && n) pr = pts[n - 1] * 0.5 + pr * 0.5;
       pts.push(x, y, pr);
     }
+    // Where the pen tip is heading: the browser's own prediction if it has one, else a short extrapolation.
+    a.pred = null;
+    const pe = e.getPredictedEvents?.();
+    if (pe?.length) a.pred = this.local(pe[pe.length - 1], c);
+    else if (a.raw && a.prevRaw) {
+      const dt = Math.max(1, a.raw.t - a.prevRaw.t);
+      if (dt < 40) {
+        const k = Math.min(1, 14 / dt), dx = (a.raw.x - a.prevRaw.x) * k, dy = (a.raw.y - a.prevRaw.y) * k;
+        const d = Math.hypot(dx, dy), lim = 5;
+        if (d > 0.2) a.pred = { x: a.raw.x + dx * Math.min(1, lim / d), y: a.raw.y + dy * Math.min(1, lim / d) };
+      }
+    }
     this.drawLive();
   }
 
   drawLive = throttleRAF(() => {
     const a = this.active;
     if (!a || a.type !== 'draw') return;
-    const c = a.c;
+    const c = a.c, s = a.s, sc = c.scale;
     const g = c.live.getContext('2d');
-    g.clearRect(0, 0, c.live.width, c.live.height);
-    ink.drawStroke(g, a.s, c.scale);
+    // The stored points are lightly smoothed and trail the pen a little; on screen, run the ink all the
+    // way to the real pen position plus a short look-ahead, so it stays under the tip.
+    let p = s.p;
+    const n = p.length;
+    if (n && a.raw) {
+      const pr = p[n - 1];
+      p = p.slice();
+      if (Math.hypot(a.raw.x - p[n - 3], a.raw.y - p[n - 2]) > 0.05) p.push(a.raw.x, a.raw.y, pr);
+      if (a.pred && s.t !== 'hl') p.push(a.pred.x, a.pred.y, pr);
+    }
+    // Only wipe the part of the layer the previous frame drew on (much faster than the whole page on iPad).
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < p.length; i += 3) {
+      if (p[i] < x0) x0 = p[i]; if (p[i] > x1) x1 = p[i];
+      if (p[i + 1] < y0) y0 = p[i + 1]; if (p[i + 1] > y1) y1 = p[i + 1];
+    }
+    const pad = s.w * 2 + 3;
+    const box = [Math.floor((x0 - pad) * sc), Math.floor((y0 - pad) * sc), Math.ceil((x1 + pad) * sc), Math.ceil((y1 + pad) * sc)];
+    const old = a.liveBox || box;
+    g.clearRect(Math.min(old[0], box[0]), Math.min(old[1], box[1]), Math.max(old[2], box[2]) - Math.min(old[0], box[0]), Math.max(old[3], box[3]) - Math.min(old[1], box[1]));
+    a.liveBox = box;
+    ink.drawStroke(g, p === s.p ? s : { ...s, p }, sc);
   });
 
-  clearLive(c) {
+  clearLive(c, box) {
     const g = c.live.getContext('2d');
-    g.clearRect(0, 0, c.live.width, c.live.height);
+    if (box && !(this.sel?.c === c)) g.clearRect(box[0], box[1], box[2] - box[0], box[3] - box[1]);
+    else g.clearRect(0, 0, c.live.width, c.live.height);
     if (this.sel?.c === c) this.drawSelection();
   }
 
@@ -831,7 +905,10 @@ export class PageList {
     this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const n = this.touches.size;
     if (n === 1) this.gesture = { start: performance.now(), maxN: 1, moved: 0, vx: 0, vy: 0, lt: performance.now() };
-    if (this.gesture) this.gesture.maxN = Math.max(this.gesture.maxN, n);
+    if (this.gesture) {
+      if (n > this.gesture.maxN && n >= 2 && performance.now() - this.gesture.start > 160) this.gesture.staggered = true; // fingers landed apart: a palm, not a tap
+      this.gesture.maxN = Math.max(this.gesture.maxN, n);
+    }
     if (n === 2) this.startPinch();
   }
   startPinch() {
@@ -866,7 +943,9 @@ export class PageList {
     if (this.touches.size === 0) {
       this.pinch = null;
       if (g) {
-        const quick = performance.now() - g.start < 300 && g.moved < 24;
+        // A tap right after writing is almost always the hand resting, never undo then.
+        const sincePen = performance.now() - Math.max(this.penUpAt || 0, this.penActiveAt || 0);
+        const quick = performance.now() - g.start < 300 && g.moved < 24 && !g.staggered && sincePen > 1500;
         if (quick && g.maxN === 2) this.ed.undo();
         else if (quick && g.maxN === 3) this.ed.redo();
         else if (g.maxN === 1 && performance.now() - g.lt < 80) this.momentum(g.vx, g.vy);
