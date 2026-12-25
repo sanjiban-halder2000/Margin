@@ -490,3 +490,22 @@ body.kb-dragging, body.kb-dragging * { cursor: grabbing !important; }
 .kb-port-txt { display: flex; flex-direction: column; gap: 2px; }
 .kb-port-txt small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
 .kb-port-opt { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; }
+
+/* ---------- Create from Claude ---------- */
+.kb-cl ol { list-style: none; counter-reset: s; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
+.kb-cl li { counter-increment: s; position: relative; padding-left: 46px; min-width: 0; }
+.kb-cl li::before { content: counter(s); position: absolute; left: 0; top: -3px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--spark); color: var(--on-spark); font: 800 16px var(--display); }
+.kb-cl li > b { font: 750 17px/1.5 var(--display); letter-spacing: -.01em; }
+.kb-cl p { margin: 3px 0 10px; font-size: 14.5px; }
+.kb-cl details { margin-top: 8px; font-size: 14px; }
+.kb-cl summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; }
+.kb-cl pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-2); border-radius: 12px; padding: 14px; margin: 4px 0 0; max-height: 240px; overflow: auto; font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; -webkit-user-select: text; user-select: text; }
+.kb-cl-area { height: 120px; padding: 12px 14px; margin-top: 6px; resize: vertical; font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.kb-cl-info:empty { display: none; }
+.kb-cl-info p { margin: 8px 0; }
+.kb-cl-seg { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; background: var(--surface-2); border-radius: 12px; padding: 3px; margin: 8px 0; }
+.kb-cl-seg button { border: 0; background: none; border-radius: 9px; min-height: 38px; padding: 0 14px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
+.kb-cl-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(34,26,74,.16); }
+.kb-cl-out { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 22px; padding: 12px 16px; border-radius: 14px; background: var(--surface-2); }
+.kb-cl-out p { margin: 0; }
+.kb-cl-go { position: sticky; bottom: -16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 18px -20px -16px; padding: 14px 20px 18px; background: var(--surface); border-top: 1px solid var(--border); }

@@ -154,6 +154,7 @@ export class Workspace {
       h('p', { class: 'muted' }, 'Put each idea on a card, then link and group the cards on an endless board. A card can sit on several boards at once: change it in one place and it changes in all of them.'),
       h('div', { class: 'btn-row', style: 'flex-wrap:wrap' },
         h('button', { class: 'btn primary', onclick: () => this.newBoard() }, h('span', { html: icon('plus', 16) }), 'New board'),
+        h('button', { class: 'btn', onclick: () => this.claude() }, h('span', { html: icon('sparkles', 16) }), 'Create from Claude'),
         h('button', { class: 'btn', onclick: () => this.go(`#/kb/j/${kb.todayKey()}`) }, h('span', { html: icon('book', 16) }), 'Today’s journal'),
         h('button', { class: 'btn', onclick: () => this.go('#/kb/lib') }, h('span', { html: icon('grid', 16) }), 'Card library')),
       h('p', { class: 'muted fine' }, `Tip: press ${MOD}+K to find anything, and ? for all keyboard shortcuts.`));
@@ -250,6 +251,7 @@ export class Workspace {
       if (!kb.allTags().length) L.append(h('p', { class: 'muted fine kbw-note' }, 'Tags group cards of one kind (literature, meetings, tasks…) and give them properties, a table and a Kanban board.'));
     }
     L.append(h('div', { class: 'kbw-foot' },
+      h('button', { class: 'kbw-item', onclick: () => this.claude() }, h('span', { class: 'kbw-ic', html: icon('sparkles', 17) }), h('span', { class: 'kbw-label' }, 'Create from Claude')),
       h('button', { class: 'kbw-item', onclick: () => this.port() }, h('span', { class: 'kbw-ic', html: icon('swap', 17) }), h('span', { class: 'kbw-label' }, 'Import & export')),
       this.syncEl = h('div', { class: 'kbw-sync muted fine' })));
     this.showSync?.();
@@ -270,6 +272,7 @@ export class Workspace {
       : 'Synced with Google Drive' + (ago != null ? (ago < 1 ? ' just now' : ago < 90 ? ` ${ago} min ago` : ago < 2880 ? ` ${Math.round(ago / 60)} h ago` : ` ${Math.round(ago / 1440)} days ago`) : '') + '.';
   }
 
+  async claude() { const { openClaudeDialog } = await import('./claude.js'); openClaudeDialog(this); }
   async port() { const { openPortDialog } = await import('./portable.js'); openPortDialog(this); }
 
   boardMenu(anchor, b) {
@@ -278,6 +281,7 @@ export class Workspace {
       { label: 'Rename…', icon: 'edit', onClick: () => this.renameBoard(b.id) },
       { label: kb.isPinned(b.id) ? 'Unpin' : 'Pin to top', icon: 'star', onClick: () => kb.togglePin('board', b.id) },
       { label: 'New board inside', icon: 'plus', onClick: () => this.newBoard(b.id) },
+      { label: 'Copy for Claude', icon: 'sparkles', onClick: async () => (await import('./claude.js')).copyBoard(b.id) },
       { label: 'Move to top level', icon: 'upload', disabled: !b.parent, onClick: () => kb.updateBoard(b.id, { parent: null }) },
       '-',
       { label: 'Delete board…', icon: 'trash', danger: true, onClick: async () => {
@@ -558,6 +562,7 @@ export class Workspace {
       { label: 'Today’s journal', ic: 'book', run: () => this.go(`#/kb/j/${kb.todayKey()}`) },
       { label: 'Card library', ic: 'grid', run: () => this.go('#/kb/lib') },
       { label: 'Documents (PDFs)', ic: 'file', run: () => this.go('#/kb/docs') },
+      { label: 'Create from Claude', ic: 'sparkles', run: () => this.claude() },
       { label: 'Import & export', ic: 'swap', run: () => this.port() },
       { label: 'Keyboard shortcuts', ic: 'keyboard', run: () => this.shortcuts() },
       { label: 'Back to notebooks', ic: 'back', run: () => this.exit() },

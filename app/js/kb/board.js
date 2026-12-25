@@ -198,7 +198,9 @@ export class BoardView {
     this.world.style.transform = `translate(${this.vx}px, ${this.vy}px) scale(${this.z})`;
     this.el.style.setProperty('--z', this.z);
     this.el.style.backgroundPosition = `${this.vx}px ${this.vy}px`;
-    this.el.style.backgroundSize = `${24 * this.z}px ${24 * this.z}px`;
+    let dots = 24 * this.z;
+    while (dots < 16) dots *= 2; // zoomed far out: fewer dots, so the cards stand out
+    this.el.style.backgroundSize = `${dots}px ${dots}px`;
     if (this.zoomLabel) this.zoomLabel.textContent = Math.round(this.z * 100) + '%';
     this.placeSelBar();
     this.saveView?.();
