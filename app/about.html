@@ -3,35 +3,220 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Margin: handwritten notes that sync to your own Google Drive</title>
+<title>Margin: free handwriting notes app for iPad, PDFs and lectures</title>
+<meta name="description" content="Margin is a free notes app for iPad, Android, Windows and Mac. Write by hand, mark up PDFs, record lectures and sync with your own Google Drive.">
+<link rel="canonical" href="https://sanjiban-halder2000.github.io/Margin/app/about.html">
+<meta name="theme-color" content="#ffb61f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Margin">
+<meta property="og:title" content="Margin: handwritten notes, kept in your own hands">
+<meta property="og:description" content="Write by hand, mark up PDFs, record lectures and map ideas on a board. Free, and saved in your own Google Drive.">
+<meta property="og:url" content="https://sanjiban-halder2000.github.io/Margin/app/about.html">
+<meta property="og:image" content="https://sanjiban-halder2000.github.io/Margin/app/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Margin logo beside the words: Handwritten notes, kept in your own hands.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="pages.css">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/site.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Margin",
+  "url": "https://sanjiban-halder2000.github.io/Margin/app/",
+  "image": "https://sanjiban-halder2000.github.io/Margin/app/icons/icon-512.png",
+  "description": "A free notes app for handwriting, PDF markup, lecture recording and visual boards. Notes are saved on your device and in your own Google Drive.",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "iPadOS, iOS, Android, Windows, macOS",
+  "browserRequirements": "Requires JavaScript",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "featureList": ["Handwriting with Apple Pencil or stylus", "PDF and Word markup", "PDF text editing", "Lecture recording linked to notes", "Visual boards with linked cards", "Google Drive sync", "Works offline"]
+}
+</script>
 </head>
 <body>
-<main>
-  <header class="hero">
-    <img src="icons/icon-192.png" alt="Margin logo" width="96" height="96">
-    <h1>Margin</h1>
-    <p class="lead">A handwriting notes app for iPad, iPhone, Android, Windows and Mac. Your notebooks are saved on your device and in your own Google Drive.</p>
-    <p><a class="btn" href="./">Open Margin</a></p>
-  </header>
+<a class="skip" href="#main">Skip to content</a>
+<header class="hero">
+  <nav class="nav wrap" aria-label="Main">
+    <a class="logo" href="about.html"><img src="icons/icon.svg" alt="" width="38" height="38">Margin</a>
+    <div class="links"><a href="#features">Features</a><a href="#board">Board</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a></div>
+    <a class="btn solid small" href="./">Open Margin</a>
+  </nav>
+  <div class="hero-grid wrap">
+    <div>
+      <h1>Handwritten notes, kept in your own hands.</h1>
+      <p class="lead">Margin is a free notebook for your iPad, laptop and phone. Write with a pencil, mark up PDFs, record the lecture, and sync it all through your own Google Drive.</p>
+      <div class="cta"><a class="btn solid" href="./">Start writing</a><a class="btn line" href="#features">See what it does</a></div>
+      <p class="free">Free, with no sign-up. It opens in your browser.</p>
+    </div>
+    <div class="sheet">
+      <div class="sheet-bar">
+        <span id="try">Physics, week 3</span>
+        <button class="ink-dot" style="--c:#221a4a" aria-label="Dark ink" aria-pressed="false"></button>
+        <button class="ink-dot" style="--c:#5b35d5" aria-label="Violet ink" aria-pressed="true"></button>
+        <button class="ink-dot" style="--c:#e23d55" aria-label="Red ink" aria-pressed="false"></button>
+        <button class="ink-clear" hidden>Clear</button>
+      </div>
+      <div class="sheet-page">
+        <svg viewBox="0 0 500 460" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="A handwritten physics note with a sketch of a ball's curved path">
+          <text class="fade" style="--i:0" x="86" y="58" font-size="29" fill="#221a4a">Projectile motion</text>
+          <path class="draw" style="--i:1" pathLength="1" d="M87 72c40-5 78 3 116-1s70-3 112-1" stroke="#ff6b78" stroke-width="3"/>
+          <path class="draw" style="--i:2" pathLength="1" d="M104 112c2 60-1 118 1 178" stroke="#221a4a" stroke-width="3"/>
+          <path class="draw" style="--i:3" pathLength="1" d="M105 290c110-3 220 2 330-1m-11-8 12 8-12 9" stroke="#221a4a" stroke-width="3"/>
+          <path class="draw" style="--i:4" pathLength="1" d="M106 288C150 186 206 134 262 134s110 54 150 153" stroke="#5b35d5" stroke-width="4.5"/>
+          <path class="draw" style="--i:5" pathLength="1" d="M262 140c1 48-1 98 0 146" stroke="#8d86b0" stroke-width="2.5"/>
+          <text class="fade" style="--i:6" x="214" y="120" font-size="21" fill="#221a4a">max height</text>
+          <path class="draw" style="--i:6" pathLength="1" d="M132 288c1-13-3-24-11-31" stroke="#e23d55" stroke-width="3"/>
+          <text class="fade" style="--i:7" x="141" y="277" font-size="21" fill="#e23d55">45°</text>
+          <path class="draw" style="--i:8" pathLength="1" d="M90 349c70-2 140 1 212-1" stroke="#ffd34d" stroke-opacity=".6" stroke-width="28"/>
+          <text class="fade" style="--i:8" x="92" y="358" font-size="25" fill="#221a4a">R = v² sin 2θ / g</text>
+          <text class="fade" id="invite" style="--i:10" x="92" y="424" font-size="21" fill="#5b35d5">your turn, write here</text>
+        </svg>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+    </div>
+  </div>
+</header>
 
-  <h2>What Margin does</h2>
-  <ul>
-    <li><strong>Handwritten notebooks:</strong> pen, highlighter, eraser, lasso, text and images on lined, grid, dotted or blank paper, with Apple Pencil and stylus support.</li>
-    <li><strong>PDFs and documents:</strong> open a PDF or Word file to write on its pages, or keep it open next to your notes.</li>
-    <li><strong>Lecture recording:</strong> record audio while you write, with a transcript, and tap your notes to replay that moment.</li>
-    <li><strong>Optional AI help:</strong> explain, summarise or quiz yourself on your notes using your own Gemini or Claude key.</li>
-    <li><strong>Export</strong> any notebook as a PDF.</li>
-  </ul>
+<main id="main">
+  <section class="page" id="features">
+    <div class="wrap">
+      <div class="page-head"><h2>Everything a lecture throws at you, on one page</h2></div>
 
-  <h2>How Margin uses Google Drive</h2>
-  <p>When you choose <em>Connect Google Drive</em>, Margin asks Google for the <code>drive.file</code> permission. With it, Margin can only create, read and update <strong>the files Margin itself creates</strong>, kept in a folder called <em>Margin Notes</em> in your Drive. Margin cannot see or change any of your other Drive files, and it does not access Gmail, contacts or any other Google service.</p>
-  <p>Margin has no server of its own. Your notes go directly between your device and your Google Drive. You can disconnect at any time in Margin's settings, or at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+      <article class="feat">
+        <p class="note">ruled, grid, dotted, Cornell, music</p>
+        <div class="feat-in">
+          <div><h3>Write like it’s paper</h3><p>Pen, highlighter, eraser and lasso work with Apple Pencil or any stylus, and your palm can rest on the screen. Choose the paper you like and add as many pages as you need.</p></div>
+          <div class="shot"><svg viewBox="0 0 440 250" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="24" y="66" width="392" height="184" rx="12" fill="#fff"/>
+            <g stroke="#dfe3f5" stroke-width="1.5"><path d="M24 104h392M24 134h392M24 164h392M24 194h392M24 224h392"/></g><path d="M74 66v184" stroke="#ff6b78" stroke-width="2"/>
+            <rect x="72" y="8" width="296" height="46" rx="14" fill="#fff"/><rect x="78" y="13" width="42" height="36" rx="10" fill="#5b35d5"/>
+            <g stroke-width="2.4"><path d="M91 39h14M101 22l5 5-11 11-6 1 1-6z" stroke="#fff"/><path d="m140 34-6 6h8l2-2M158 32l-6 6-8-8 6-9" stroke="#6b6590"/><path d="m178 38-5-5 11-11 8 8-9 9h8" stroke="#6b6590"/></g>
+            <circle cx="224" cy="31" r="10" fill="#221a4a"/><circle cx="254" cy="31" r="10" fill="#5b35d5"/><circle cx="284" cy="31" r="10" fill="#e23d55"/><circle cx="314" cy="31" r="10" fill="#1f9d7a"/><circle cx="344" cy="31" r="10" fill="#ffb61f"/>
+            <path d="M92 122c60-2 130 1 196-1" stroke="#ffd34d" stroke-width="24" stroke-opacity=".6"/>
+            <text class="h" x="92" y="130" font-size="23" fill="#221a4a">Mitosis, 4 phases</text>
+            <g stroke="#5b35d5" stroke-width="3"><circle cx="122" cy="188" r="25"/><circle cx="204" cy="188" r="25"/><path d="M286 163c24 0 23 17 13 25 12 9 10 25-13 25s-24-16-12-25c-11-9-12-25 12-25z"/><circle cx="352" cy="188" r="15"/><circle cx="384" cy="188" r="15"/></g>
+            <g stroke="#e23d55" stroke-width="3"><path d="m113 180 8 12m4-13-5 16M204 172v32M197 180l14 0M197 196h14M279 174l6 6m0-6-6 6M279 198l6 6m0-6-6 6M349 184l6 7M381 184l6 7"/></g>
+          </svg></div>
+        </div>
+      </article>
 
-  <footer>
-    <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a>
-  </footer>
+      <article class="feat">
+        <p class="note">Word files open too</p>
+        <div class="feat-in">
+          <div><h3>Open a PDF and fix it</h3><p>Write on any page, keep the handout beside your notes, or tap a word in a PDF to change it. Delete pages, wipe out an area, then export as PDF or Word.</p></div>
+          <div class="shot"><svg viewBox="0 0 440 250" fill="none" stroke-linecap="round" aria-hidden="true">
+            <rect x="30" y="10" width="182" height="240" rx="8" fill="#fff"/><rect x="228" y="10" width="182" height="240" rx="8" fill="#fff"/>
+            <text x="50" y="44" font-size="15" font-weight="700" fill="#221a4a">Lab report</text>
+            <g stroke="#cfcbe2" stroke-width="6"><path d="M53 66h132M53 84h112M53 156h136M53 174h96M53 192h124M53 210h70"/></g>
+            <rect x="48" y="104" width="136" height="30" rx="5" fill="#ece6ff" stroke="#5b35d5" stroke-width="2"/><text x="58" y="125" font-size="15" fill="#221a4a">Mass: 24.8 g</text><path d="M152 111v17" stroke="#5b35d5" stroke-width="2"/>
+            <g stroke="#dfe3f5" stroke-width="1.5"><path d="M228 50h182M228 80h182M228 110h182M228 140h182M228 170h182M228 200h182M228 230h182"/></g><path d="M256 10v240" stroke="#ff6b78" stroke-width="2"/>
+            <text class="h" x="268" y="46" font-size="15.5" fill="#5b35d5">check the mass!</text><text class="h" x="268" y="106" font-size="15.5" fill="#221a4a">was 28.4, typo</text>
+            <path d="M262 122c-26 14-46 14-68 4m9-6-10 6 7 9" stroke="#e23d55" stroke-width="3" stroke-linejoin="round"/>
+          </svg></div>
+        </div>
+      </article>
+
+      <article class="feat">
+        <p class="note">tap a note, hear that moment</p>
+        <div class="feat-in">
+          <div><h3>Record while you write</h3><p>Margin remembers what was being said as you wrote each line. Missed something? Tap the note and the recording jumps back to that point.</p></div>
+          <div class="shot"><svg viewBox="0 0 440 220" fill="none" stroke-linecap="round" aria-hidden="true">
+            <rect x="20" y="8" width="400" height="124" rx="12" fill="#fff"/><path d="M20 56h400M20 94h400" stroke="#dfe3f5" stroke-width="1.5"/><path d="M66 8v124" stroke="#ff6b78" stroke-width="2"/>
+            <text class="h" x="82" y="50" font-size="21" fill="#a49fbd">demand curve shifts left</text>
+            <path d="M80 81h226" stroke="#e5dcff" stroke-width="30"/><text class="h" x="82" y="88" font-size="21" fill="#5b35d5">because income fell</text>
+            <path d="M212 104v46" stroke="#5b35d5" stroke-width="2.5" stroke-dasharray="1 7"/>
+            <rect x="20" y="152" width="400" height="60" rx="16" fill="#221a4a"/><circle cx="52" cy="182" r="17" fill="#ffb61f"/><path d="m47 174 13 8-13 8z" fill="#221a4a"/>
+            <g stroke="#ffb61f" stroke-width="4"><path d="M88 176v12M99 170v24M110 174v16M121 164v36M132 172v20M143 168v28M154 176v12M165 166v32M176 172v20M187 162v40M198 170v24M209 174v16"/></g>
+            <g stroke="#6d639c" stroke-width="4"><path d="M220 168v28M231 175v14M242 165v34M253 172v20M264 177v10M275 169v26M286 164v36M297 173v18M308 170v24M319 176v12M330 167v30M341 174v16"/></g>
+            <text x="360" y="188" font-size="15" font-weight="600" fill="#fff">18:42</text>
+          </svg></div>
+        </div>
+      </article>
+
+      <article class="feat">
+        <p class="note">bring your own key</p>
+        <div class="feat-in">
+          <div><h3>Ask about your own notes</h3><p>Circle some handwriting and ask for an explanation, a summary or a quick quiz. AI help is optional and uses your own Gemini or Claude key, so it’s off until you turn it on.</p></div>
+          <div class="shot"><svg viewBox="0 0 440 220" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="20" y="8" width="180" height="204" rx="12" fill="#fff"/><text class="h" x="42" y="98" font-size="18" fill="#221a4a">ΔG = ΔH − TΔS</text>
+            <path d="M52 64c40-16 116-14 134 14s-14 44-66 46-90-10-90-32 12-24 28-28" stroke="#5b35d5" stroke-width="2.5" stroke-dasharray="7 7"/>
+            <rect x="256" y="14" width="164" height="38" rx="14" fill="#5b35d5"/><text x="272" y="38" font-size="14" font-weight="600" fill="#fff">When is it negative?</text>
+            <rect x="220" y="66" width="190" height="126" rx="14" fill="#fff"/><g font-size="13.5" fill="#4a4468"><text x="236" y="92">Always, if heat is released</text><text x="236" y="112">and entropy rises.</text><text x="236" y="142">Otherwise it depends on</text><text x="236" y="162">the temperature.</text></g>
+          </svg></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="board" id="board">
+    <div class="wrap">
+      <div class="board-top">
+        <h2>Then see how it all connects</h2>
+        <p>Margin Board is an endless space for your ideas. Put them on cards, draw links between them, and turn a messy chapter into a mind map. Highlight a PDF and the highlight becomes a card that still links to its page.</p>
+      </div>
+    </div>
+    <div class="canvas wrap" tabindex="0" role="img" aria-label="An example board: a PDF highlight linked to an essay question, which branches into three arguments">
+      <svg viewBox="0 0 1060 380" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g stroke="#ffb61f" stroke-width="3"><path d="M282 118c50 0 52 62 104 64m-11-9 12 9-12 9"/><path d="M664 178c56-2 40-112 98-114m-11-9 12 9-12 8"/><path d="M664 190h98m-11-9 12 9-12 9"/><path d="M664 202c56 2 40 114 98 116m-11-9 12 9-12 8"/></g>
+        <rect x="20" y="40" width="262" height="156" rx="16" fill="#fff"/><path d="M20 56a16 16 0 0 1 16-16h0v156h0a16 16 0 0 1-16-16z" fill="#ffb61f"/>
+        <g font-size="15.5" fill="#221a4a"><text x="54" y="78">“The canal cut the journey</text><text x="54" y="101">from three weeks to</text><text x="54" y="124">five days.”</text></g><text x="54" y="166" font-size="13.5" font-weight="600" fill="#5b35d5">Trade history, p. 42</text>
+        <rect x="388" y="126" width="276" height="122" rx="16" fill="#ff6b78"/><g font-size="20" font-weight="700" fill="#221a4a"><text x="412" y="176">Did canals make</text><text x="412" y="204">cities, or serve them?</text></g>
+        <rect x="764" y="22" width="272" height="86" rx="16" fill="#fff"/><text x="786" y="58" font-size="16.5" font-weight="700" fill="#221a4a">Cheaper coal</text><text x="786" y="83" font-size="14.5" fill="#4a4468">Factories could move inland</text>
+        <rect x="764" y="147" width="272" height="86" rx="16" fill="#fff"/><text x="786" y="183" font-size="16.5" font-weight="700" fill="#221a4a">New jobs at the docks</text><text x="786" y="208" font-size="14.5" fill="#4a4468">Workers settled close by</text>
+        <rect x="764" y="272" width="272" height="86" rx="16" fill="#fff"/><text x="786" y="308" font-size="16.5" font-weight="700" fill="#221a4a">But: older towns</text><text x="786" y="333" font-size="14.5" fill="#4a4468">Some were already growing</text>
+        <rect x="100" y="258" width="222" height="86" rx="16" fill="#3a2f75"/><text x="122" y="294" font-size="16.5" font-weight="700" fill="#fff">To do</text><text x="122" y="319" font-size="14.5" fill="#cfc8ee">Find a map from 1820</text>
+      </svg>
+    </div>
+  </section>
+
+  <section class="live" id="privacy">
+    <div class="wrap live-grid">
+      <div>
+        <h2>Your notes never pass through us</h2>
+        <p>Margin has no server of its own. Notes are saved on your device, and if you connect Google Drive they go straight from your device to your Drive.</p>
+        <p>When you choose <em>Connect Google Drive</em>, Margin asks Google for the <code>drive.file</code> permission. With it, Margin can only create, read, update and delete <strong>the files Margin itself creates</strong>, kept in a folder called <em>Margin Notes</em>. It cannot see your other Drive files, and it does not access Gmail, contacts or any other Google service.</p>
+        <p>You can disconnect at any time in Margin’s settings, or at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. The <a href="privacy.html">privacy policy</a> has the full details.</p>
+      </div>
+      <svg viewBox="0 0 460 300" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Notes travel directly between your device and your Google Drive">
+        <rect x="14" y="52" width="164" height="196" rx="20" fill="#221a4a"/><rect x="26" y="64" width="140" height="172" rx="10" fill="#fff"/><path d="M52 64v172" stroke="#ff6b78" stroke-width="2"/><path d="M66 100c18-14 24 14 40 0s22 12 40-1M66 134c14-10 20 10 34 0s18 9 30 0M66 168c18-12 26 12 44 0s18 8 34-2" stroke="#5b35d5" stroke-width="4"/>
+        <path d="M200 132c30-13 56-13 86-2m-12-12 13 12-15 9M288 178c-30 13-56 13-86 2m12 12-13-12 15-9" stroke="#ff6b78" stroke-width="4"/>
+        <path d="M308 112a14 14 0 0 1 14-14h34l16 18h58a14 14 0 0 1 14 14v82a14 14 0 0 1-14 14H322a14 14 0 0 1-14-14z" fill="#ffb61f"/><text x="322" y="180" font-size="15" font-weight="700" fill="#221a4a">Margin Notes</text>
+        <g font-size="16" font-weight="600" fill="currentColor"><text x="54" y="280">Your device</text><text x="304" y="258">Your Google Drive</text></g>
+      </svg>
+    </div>
+  </section>
+
+  <section class="install">
+    <div class="wrap">
+      <h2>Put it on your home screen</h2>
+      <div class="ways">
+        <div><h3>iPad and iPhone</h3><p>Open Margin in Safari, tap Share, then Add to Home Screen. It opens full screen like any other app.</p></div>
+        <div><h3>Android</h3><p>Open Margin in Chrome, tap the menu, then Install app or Add to Home screen.</p></div>
+        <div><h3>Windows and Mac</h3><p>Open Margin in Chrome or Edge and click the install icon in the address bar.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq wrap" id="questions">
+    <h2>Good to know</h2>
+    <div>
+      <details><summary>Is Margin really free?</summary><p>Yes. There is no paid plan and no sign-up. If you choose to use AI help, it runs on your own Gemini or Claude key, and that provider may charge you.</p></details>
+      <details><summary>Does it work without internet?</summary><p>Yes, once you’ve opened it online the first time. You can write, read and edit offline, and your changes sync the next time you’re connected.</p></details>
+      <details><summary>How do I get my notes on my other devices?</summary><p>Open Margin on each device and connect the same Google Drive. Changes sync shortly after you make them, not instantly, so give it a moment before switching devices.</p></details>
+      <details><summary>Can it search my handwriting?</summary><p>Not yet. Search covers titles, typed text, text inside PDFs and lecture transcripts.</p></details>
+      <details><summary>What if I clear my browser?</summary><p>Clearing site data removes notes saved only on that device. Connect Google Drive to keep a copy, or export your notebooks as PDF.</p></details>
+    </div>
+  </section>
+
+  <section class="last">
+    <div class="wrap"><h2>Your next page is blank and ready</h2><a class="btn" href="./">Start writing</a></div>
+  </section>
 </main>
+
+<footer class="foot wrap"><span>Margin</span><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a><a href="https://github.com/sanjiban-halder2000/Margin/issues">Report a problem</a></footer>
+<script src="js/site.js" defer></script>
 </body>
 </html>

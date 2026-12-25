@@ -1,18 +1,13 @@
-:root { color-scheme: light dark; --fg: #1f2335; --muted: #6b7083; --bg: #f7f7fb; --card: #fff; --accent: #5b21b6; --line: #e3e5f0; }
-@media (prefers-color-scheme: dark) {
-  :root { --fg: #e8e9f2; --muted: #9a9db0; --bg: #14151c; --card: #1d1f29; --accent: #a78bfa; --line: #2c2f3d; }
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-main { max-width: 760px; margin: 0 auto; padding: 32px 20px 48px; }
-h1 { font-size: 2rem; margin: .3em 0; }
-h2 { font-size: 1.2rem; margin-top: 2em; }
-a { color: var(--accent); }
-code { font-size: .9em; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; word-break: break-all; }
-.muted { color: var(--muted); }
-.hero { text-align: center; padding: 24px 0 8px; }
-.hero img { border-radius: 22px; }
-.lead { font-size: 1.15rem; color: var(--muted); max-width: 560px; margin: 0 auto 20px; }
-.btn { display: inline-block; background: #5b21b6; color: #fff; text-decoration: none; font-weight: 600; padding: 12px 26px; border-radius: 12px; }
-li { margin: .4em 0; }
-footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); text-align: center; }
+/* Privacy and terms: same page, same margin line as the website */
+@import url("css/site.css");
+main { position: relative; max-width: 860px; margin: 0 auto; padding: 32px var(--gutter) 72px clamp(40px, 9vw, 104px); }
+main::before { content: ""; position: absolute; top: 0; bottom: 0; left: clamp(18px, 5vw, 64px); width: 2px; background: var(--coral); }
+main > p:first-child a { display: inline-block; padding: 10px 0; font-weight: 700; text-decoration: none; }
+main h1 { font-size: clamp(2.3rem, 5vw, 3.4rem); margin: 20px 0 10px; }
+main h2 { font-size: 1.4rem; margin: 2em 0 .5em; letter-spacing: -.015em; }
+main p + p, main ul + p { margin-top: 14px; }
+main ul { padding-left: 1.2em; margin: 12px 0; }
+main li { margin: .5em 0; }
+code { word-break: break-word; }
+.muted { margin-bottom: 28px; }
+footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--rule); }

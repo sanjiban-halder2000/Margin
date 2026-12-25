@@ -149,10 +149,10 @@ export class Workspace {
 
   homeView() {
     const el = h('div', { class: 'kb-home' },
-      h('div', { class: 'kb-home-art', html: icon('layers', 48) }),
-      h('h1', null, 'Margin Board'),
-      h('p', { class: 'muted' }, 'Think on an endless whiteboard. Write ideas as cards, link them, group them into sections, and put boards inside boards. Every card can sit on many boards at once — change it once, it changes everywhere.'),
-      h('div', { class: 'btn-row', style: 'justify-content:center;flex-wrap:wrap' },
+      h('div', { class: 'kb-home-art', html: '<svg viewBox="0 0 520 220" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#ffb61f" stroke-width="3"><path d="M318 104c44 0 22-52 62-54m-9-8 10 8-10 8M318 116c44 0 22 52 62 54m-9-8 10 8-10 8M134 74c30 0 24 34 56 35m-9-8 10 8-10 8"/></g><rect x="26" y="38" width="108" height="72" rx="12" fill="#fff"/><path d="M38 38h4v72h-4a12 12 0 0 1-12-12V50a12 12 0 0 1 12-12z" fill="#ffb61f"/><rect x="196" y="76" width="122" height="68" rx="12" fill="#ff6b78"/><rect x="386" y="18" width="108" height="64" rx="12" fill="#fff"/><rect x="386" y="138" width="108" height="64" rx="12" fill="#fff"/><rect x="58" y="142" width="100" height="54" rx="12" fill="#43378a"/><g stroke-width="6"><path d="M214 100h84M214 118h56" stroke="#221a4a"/><path d="M56 62h60M56 78h46M404 42h70M404 58h44M404 162h70M404 178h52" stroke="#a49fbd"/><path d="M76 162h62M76 176h38" stroke="#8d82cf"/></g></svg>' }),
+      h('h1', null, 'See how it all connects'),
+      h('p', { class: 'muted' }, 'Put each idea on a card, then link and group the cards on an endless board. A card can sit on several boards at once: change it in one place and it changes in all of them.'),
+      h('div', { class: 'btn-row', style: 'flex-wrap:wrap' },
         h('button', { class: 'btn primary', onclick: () => this.newBoard() }, h('span', { html: icon('plus', 16) }), 'New board'),
         h('button', { class: 'btn', onclick: () => this.go(`#/kb/j/${kb.todayKey()}`) }, h('span', { html: icon('book', 16) }), 'Today’s journal'),
         h('button', { class: 'btn', onclick: () => this.go('#/kb/lib') }, h('span', { html: icon('grid', 16) }), 'Card library')),

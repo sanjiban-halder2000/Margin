@@ -1,8 +1,9 @@
 // Service worker: makes Margin work offline and load instantly.
 // Bump VERSION when publishing a new release so devices pick it up.
-const VERSION = 'margin-1.0.5';
+const VERSION = 'margin-1.1.0';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/kb.css',
+  'about.html', 'privacy.html', 'terms.html', 'css/site.css', 'pages.css', 'js/site.js',
   'js/main.js', 'js/util.js', 'js/icons.js', 'js/db.js', 'js/store.js', 'js/settings.js', 'js/ui.js', 'js/ink.js',
   'js/docs.js', 'js/pageview.js', 'js/editor.js', 'js/recorder.js', 'js/ai.js', 'js/exporter.js', 'js/drive.js',
   'js/settingsui.js', 'js/library.js', 'js/pdfedit.js', 'js/docxexport.js',
@@ -35,7 +36,11 @@ self.addEventListener('fetch', e => {
     return;
   }
   // App pages: serve the cached shell (works offline), refresh it in the background.
-  const key = req.mode === 'navigate' ? new Request(new URL('index.html', self.registration.scope)) : req;
+  // The website pages (about, privacy, terms) are pages of their own: they must open as themselves
+  // and must never be saved in place of the app.
+  const scope = new URL(self.registration.scope).pathname;
+  const isApp = req.mode === 'navigate' && (url.pathname === scope || url.pathname === scope + 'index.html');
+  const key = isApp ? new Request(new URL('index.html', self.registration.scope)) : req;
   e.respondWith(caches.open(VERSION).then(async cache => {
     const cached = await cache.match(key, { ignoreSearch: req.mode === 'navigate' });
     const network = fetch(req).then(res => {

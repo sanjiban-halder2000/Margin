@@ -11,6 +11,14 @@ import { openSettings } from './settingsui.js';
 import { exportPdf, shareOrDownload } from './exporter.js';
 import * as ink from './ink.js';
 
+// little drawings for the first-visit screen
+const RULES = '<rect width="240" height="120" fill="#f0eef8"/>';
+const ART = {
+  write: `<svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RULES}<rect x="38" y="18" width="164" height="110" rx="8" fill="#fff"/><path d="M38 46h164M38 70h164M38 94h164" stroke="#dfe3f5" stroke-width="1.5"/><path d="M62 18v102" stroke="#ff6b78" stroke-width="2"/><path d="M76 62c12-26 20-24 16-4s10 10 18-6 12 14 24 2 14-12 28-4" stroke="#5b35d5" stroke-width="4.5"/><path d="m166 48 26-30 12 10-26 30-14 4z" fill="#ffb61f" stroke="#221a4a" stroke-width="3"/></svg>`,
+  pdf: `<svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RULES}<rect x="72" y="16" width="98" height="112" rx="8" fill="#fff"/><path d="M86 40h58M86 100h50" stroke="#cfcbe2" stroke-width="6"/><path d="M86 60h68" stroke="#ffd34d" stroke-width="13"/><path d="M86 60h64M86 80h70" stroke="#a49fbd" stroke-width="6"/><path d="M80 80c20-13 70-13 82 0s-20 15-48 14-46-5-34-14z" stroke="#ff6b78" stroke-width="3.5"/></svg>`,
+  board: `<svg viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="240" height="120" fill="#221a4a"/><path d="M92 60c26 0 22-28 50-28M92 60c26 0 22 28 50 28" stroke="#ffb61f" stroke-width="3"/><rect x="28" y="42" width="64" height="36" rx="8" fill="#ff6b78"/><rect x="142" y="16" width="66" height="32" rx="8" fill="#fff"/><rect x="142" y="72" width="66" height="32" rx="8" fill="#fff"/><path d="M40 56h38M40 66h24" stroke="#221a4a" stroke-width="4"/><path d="M154 28h40M154 38h24M154 84h40M154 94h30" stroke="#a49fbd" stroke-width="4"/></svg>`,
+};
+
 const TEMPLATES = [['blank', 'Blank'], ['lined', 'Lined'], ['grid', 'Grid'], ['dotted', 'Dotted'], ['cornell', 'Cornell'], ['music', 'Music']];
 
 export class Library {
@@ -51,17 +59,19 @@ export class Library {
         this.side,
         h('main', { class: 'lmain' },
           this.chips = h('div', { class: 'folder-chips' }),
+          this.top = h('div', { class: 'ltop-slot' }),
           h('div', { class: 'lmain-head' }, this.heading, h('div', { class: 'grow' }), this.sortSel,
-            h('button', { class: 'btn', title: 'Open a PDF or Word file, change its text, and download it. Nothing is saved in Margin or Google Drive.', onclick: async () => { const [f] = await pickFiles({ accept: ACCEPT, multiple: false }); this.quickEdit?.(f); } }, h('span', { html: icon('edit', 16) }), h('span', { class: 'hide-sm' }, 'Edit a PDF')),
-            h('button', { class: 'btn', onclick: () => this.importDialog() }, h('span', { html: icon('upload', 16) }), h('span', { class: 'hide-sm' }, 'Import PDF / doc')),
-            h('button', { class: 'btn primary', onclick: () => this.newNotebookDialog() }, h('span', { html: icon('plus', 16) }), h('span', { class: 'hide-sm' }, 'New notebook'))),
+            h('button', { class: 'btn', 'aria-label': 'Edit a PDF', title: 'Open a PDF or Word file, change its text, and download it. Nothing is saved in Margin or Google Drive.', onclick: async () => { const [f] = await pickFiles({ accept: ACCEPT, multiple: false }); this.quickEdit?.(f); } }, h('span', { html: icon('edit', 16) }), h('span', { class: 'hide-sm' }, 'Edit a PDF')),
+            h('button', { class: 'btn', 'aria-label': 'Import', title: 'Import a PDF, Word document or images as a notebook', onclick: () => this.importDialog() }, h('span', { html: icon('upload', 16) }), h('span', { class: 'hide-sm' }, 'Import')),
+            h('button', { class: 'btn primary', 'aria-label': 'New notebook', onclick: () => this.newNotebookDialog() }, h('span', { html: icon('plus', 16) }), h('span', { class: 'hide-sm' }, 'New notebook'))),
           this.grid,
-          h('p', { class: 'drop-hint' }, 'Tip: drag & drop PDFs, Word documents or images anywhere here to open and write on them.'))));
+          h('p', { class: 'drop-hint' }, 'You can also drop PDFs, Word documents or images anywhere on this page.'))));
     this.el.append(this.dropOverlay());
     this.root.append(this.el);
   }
 
   renderSync() {
+    if (this.el.isConnected && this.wasConnected !== drive.connected) { this.wasConnected = drive.connected; this.renderSide(); }
     const s = drive.status;
     const map = {
       off: ['cloudOff', 'Connect Drive'], idle: ['cloudCheck', 'Synced'], syncing: ['refresh', 'Syncing'],
@@ -111,6 +121,8 @@ export class Library {
           }
         } },
       ]))));
+    if (!drive.connected && metas.length) this.side.append(h('div', { class: 'side-note' }, 'Your notes are only on this device.',
+      h('div', null, h('button', { class: 'link-btn', onclick: () => openSettings('drive') }, 'Back up to Google Drive'))));
   }
 
   renderChips() {
@@ -155,13 +167,50 @@ export class Library {
       h('div', { class: 'cover new' }, h('span', { html: icon('plus', 34) })), h('div', { class: 'card-title' }, 'New notebook')));
     for (const m of list) this.grid.append(this.card(m));
     if (!list.length && this.query) this.grid.append(h('p', { class: 'muted' }, 'Nothing found. Handwriting isn\'t searchable — typed text, PDF text, titles and transcripts are.'));
-    if (!store.listMeta().length && !this.query) {
-      this.grid.append(h('div', { class: 'welcome' },
-        h('h2', null, 'Welcome to Margin 👋'),
-        h('p', null, 'Create a notebook and start writing with your Apple Pencil, stylus, mouse or keyboard — or drop a PDF / Word file here to annotate it.'),
-        h('p', { class: 'muted' }, drive.connected ? '' : 'Connect Google Drive in Settings to back up and sync across your devices.')));
-    }
+    const all = store.listMeta();
+    const first = !all.length && !this.query;
+    this.el.classList.toggle('first', first);
+    this.top.textContent = '';
+    if (first) this.top.append(this.welcome());
+    else if (f === 'all' && !this.query) this.top.append(this.resume(all));
     this.queueThumbs(list);
+  }
+
+  // The notebook you touched last, one tap away.
+  resume(all) {
+    const m = all.reduce((a, b) => b.updatedAt > a.updatedAt ? b : a);
+    return h('button', { class: 'resume', onclick: () => this.openNotebook(m.id) },
+      h('span', { class: 'resume-text' },
+        h('span', null, 'Pick up where you left off'),
+        h('b', null, m.title),
+        h('span', null, `Edited ${formatDate(m.updatedAt)}, ${m.pageCount} ${m.pageCount === 1 ? 'page' : 'pages'}`),
+        h('span', { class: 'resume-go' }, 'Keep writing', h('span', { html: icon('chevronRight', 16) }))),
+      m.thumb ? h('span', { class: 'resume-page' }, h('img', { src: m.thumb, alt: '' })) : h('span'));
+  }
+
+  // First visit: three ways to begin, each one tap from a real page.
+  welcome() {
+    const start = (art, title, text, onclick) => {
+      const b = h('button', { class: 'start', onclick, html: ART[art] });
+      b.append(h('b', null, title), h('span', null, text));
+      return b;
+    };
+    return h('section', { class: 'welcome' },
+      h('h2', null, 'Your first page is ready'),
+      h('p', null, 'Pick a way to begin. Everything you make is saved on this device as you go.'),
+      h('div', { class: 'starts' },
+        start('write', 'Write by hand', 'A ruled page for your pencil, mouse or keyboard', () => this.quickNotebook()),
+        start('pdf', 'Mark up a PDF', 'Open a PDF, Word file or image and write on it', () => this.importDialog()),
+        start('board', 'Map out ideas', 'Cards and links on an endless board', () => { location.hash = '#/kb'; })),
+      h('p', { class: 'fineprint' },
+        drive.connected ? 'Google Drive is connected. Notebooks from your other devices will appear here.'
+          : ['Already use Margin on another device? ', h('button', { onclick: () => openSettings('drive') }, 'Connect Google Drive'), ' to bring your notebooks here.'],
+        ' ', h('a', { href: 'about.html' }, 'About Margin')));
+  }
+
+  async quickNotebook() {
+    const nb = await store.createNotebook({ title: 'My first notebook', ...settings.newDefaults, template: 'lined', cover: store.COVERS[0], folderId: null });
+    this.openNotebook(nb.id);
   }
 
   card(m) {
@@ -169,6 +218,7 @@ export class Library {
     if (m.thumb) cover.append(h('img', { src: m.thumb, alt: '', loading: 'lazy' }));
     else cover.append(h('div', { class: 'cover-title' }, m.title));
     if (m.kind !== 'document') cover.classList.add('spine');
+    if (m.starred) cover.classList.add('starred');
     const badges = h('div', { class: 'badges' },
       m.starred ? h('span', { html: icon('star', 13) }) : null,
       m.recCount ? h('span', { title: `${m.recCount} recording(s)`, html: icon('headphones', 13) }) : null,
@@ -177,7 +227,7 @@ export class Library {
     const el = h('div', { class: 'card', tabindex: '0', role: 'button', 'aria-label': m.title, onclick: () => this.openNotebook(m.id) },
       cover,
       h('div', { class: 'card-title' }, m.title),
-      h('div', { class: 'card-sub' }, h('span', null, `${formatDate(m.updatedAt)} · ${m.pageCount} p.`), badges, more));
+      h('div', { class: 'card-sub' }, h('span', null, `${formatDate(m.updatedAt)}, ${m.pageCount} ${m.pageCount === 1 ? 'page' : 'pages'}`), badges, more));
     el.addEventListener('keydown', e => { if (e.key === 'Enter') this.openNotebook(m.id); });
     el.addEventListener('contextmenu', e => { e.preventDefault(); this.cardMenu(more, m); });
     return el;

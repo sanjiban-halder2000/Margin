@@ -14,7 +14,7 @@ export const PAGE_SIZES = {
 };
 export const TEMPLATES = ['blank', 'lined', 'grid', 'dotted', 'cornell', 'music'];
 export const PAPERS = { white: '#ffffff', cream: '#fbf6e9', gray: '#f0f1f3', dark: '#1f2227' };
-export const COVERS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#334155', '#a16207', '#0f766e'];
+export const COVERS = ['#5b35d5', '#2f7df0', '#14936a', '#e09a00', '#f0525f', '#d9488f', '#8b5cf6', '#221a4a', '#b8611b', '#0f766e'];
 
 const state = {
   index: {},       // id -> meta (lightweight, used by the library)
